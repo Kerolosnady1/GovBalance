@@ -17,26 +17,28 @@ public class GeographyService : IGeographyService
 
     public async Task<PagedResult<GovernorateDto>> GetGovernoratesAsync(PaginationQuery query, CancellationToken ct = default)
     {
-        var q = _db.Governorates.Include(g => g.Areas).ThenInclude(a => a.Institutions)
-            .Include(g => g.Populations).AsQueryable();
+        var q = _db.Governorates.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(query.Search))
             q = q.Where(g => g.GovernorateName.Contains(query.Search));
         var total = await q.CountAsync(ct);
-        var items = await q.OrderBy(g => g.GovernorateName)
-            .Skip((query.PageNumber - 1) * query.PageSize).Take(query.PageSize)
+        var dtos = await q.OrderBy(g => g.GovernorateName)
+            .Skip((query.PageNumber - 1) * query.PageSize)
+            .Take(query.PageSize)
+            .Select(g => new GovernorateDto(
+                g.GovernorateId,
+                g.GovernorateName,
+                g.Areas.Count,
+                g.Areas.SelectMany(a => a.Institutions).Count(),
+                g.Populations.OrderByDescending(p => p.PopulationYear).Select(p => (int?)p.PopulationYear).FirstOrDefault(),
+                g.Populations.OrderByDescending(p => p.PopulationYear).Select(p => (int?)p.PopulationCount).FirstOrDefault()))
             .ToListAsync(ct);
-        var dtos = items.Select(g =>
-        {
-            var latestPop = g.Populations.OrderByDescending(p => p.PopulationYear).FirstOrDefault();
-            return new GovernorateDto(g.GovernorateId, g.GovernorateName, g.Areas.Count,
-                g.Areas.Sum(a => a.Institutions.Count), latestPop?.PopulationYear, latestPop?.PopulationCount);
-        }).ToList();
         return new PagedResult<GovernorateDto> { Items = dtos, TotalCount = total, PageNumber = query.PageNumber, PageSize = query.PageSize };
     }
 
     public async Task<GovernorateDetailDto> GetGovernorateByIdAsync(int governorateId, CancellationToken ct = default)
     {
         var g = await _db.Governorates
+            .AsNoTracking()
             .Include(g => g.Areas).ThenInclude(a => a.Institutions)
                 .ThenInclude(i => i.InstitutionType)
             .Include(g => g.Areas).ThenInclude(a => a.Institutions)
@@ -161,13 +163,16 @@ public class GeographyService : IGeographyService
 
     public async Task<PagedResult<AreaDto>> GetAreasAsync(PaginationQuery query, int? governorateId, CancellationToken ct = default)
     {
-        var q = _db.Areas.Include(a => a.Governorate).Include(a => a.Institutions).AsQueryable();
+        var q = _db.Areas.AsNoTracking();
         if (governorateId.HasValue) q = q.Where(a => a.GovernorateId == governorateId.Value);
         if (!string.IsNullOrWhiteSpace(query.Search))
             q = q.Where(a => a.AreaName.Contains(query.Search) || a.Governorate.GovernorateName.Contains(query.Search));
         var total = await q.CountAsync(ct);
-        var items = await q.OrderBy(a => a.AreaName).Skip((query.PageNumber - 1) * query.PageSize).Take(query.PageSize).ToListAsync(ct);
-        var dtos = items.Select(a => new AreaDto(a.AreaId, a.AreaName, a.GovernorateId, a.Governorate.GovernorateName, a.Institutions.Count)).ToList();
+        var dtos = await q.OrderBy(a => a.AreaName)
+            .Skip((query.PageNumber - 1) * query.PageSize)
+            .Take(query.PageSize)
+            .Select(a => new AreaDto(a.AreaId, a.AreaName, a.GovernorateId, a.Governorate.GovernorateName, a.Institutions.Count))
+            .ToListAsync(ct);
         return new PagedResult<AreaDto> { Items = dtos, TotalCount = total, PageNumber = query.PageNumber, PageSize = query.PageSize };
     }
 

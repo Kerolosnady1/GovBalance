@@ -21,8 +21,11 @@ public class EducationService : IEducationService
 
     public async Task<IReadOnlyList<AcademicYearDto>> GetAcademicYearsAsync(CancellationToken ct = default)
     {
-        var years = await _db.AcademicYears.Include(y => y.StudentResults).OrderByDescending(y => y.StartDate).ToListAsync(ct);
-        return years.Select(y => new AcademicYearDto(y.AcademicYearId, y.YearName, y.StartDate, y.EndDate, y.StudentResults.Count)).ToList();
+        return await _db.AcademicYears
+            .AsNoTracking()
+            .OrderByDescending(y => y.StartDate)
+            .Select(y => new AcademicYearDto(y.AcademicYearId, y.YearName, y.StartDate, y.EndDate, y.StudentResults.Count))
+            .ToListAsync(ct);
     }
 
     public async Task<AcademicYearDto> CreateAcademicYearAsync(CreateAcademicYearRequest request, CancellationToken ct = default)
@@ -50,18 +53,25 @@ public class EducationService : IEducationService
 
     public async Task<PagedResult<StudentDto>> GetStudentsAsync(EducationFilterQuery query, CancellationToken ct = default)
     {
-        var q = _db.Students.Include(s => s.Institution).ThenInclude(i => i.Area).ThenInclude(a => a.Governorate)
-            .Include(s => s.StudentResults).AsQueryable();
+        var q = _db.Students.AsNoTracking();
         if (query.InstitutionId.HasValue) q = q.Where(s => s.InstitutionId == query.InstitutionId.Value);
         if (query.GovernorateId.HasValue) q = q.Where(s => s.Institution.Area.GovernorateId == query.GovernorateId.Value);
         if (!string.IsNullOrWhiteSpace(query.Search))
             q = q.Where(s => s.StudentName.Contains(query.Search) || s.StudentCode.Contains(query.Search));
         var total = await q.CountAsync(ct);
-        var items = await q.OrderBy(s => s.StudentName).Skip((query.PageNumber - 1) * query.PageSize).Take(query.PageSize).ToListAsync(ct);
-        var dtos = items.Select(s => new StudentDto(s.StudentId, s.StudentCode, s.StudentName,
-            s.InstitutionId, s.Institution.InstitutionName,
-            s.Institution.Area.GovernorateId, s.Institution.Area.Governorate.GovernorateName,
-            s.StudentResults.Count)).ToList();
+        var dtos = await q.OrderBy(s => s.StudentName)
+            .Skip((query.PageNumber - 1) * query.PageSize)
+            .Take(query.PageSize)
+            .Select(s => new StudentDto(
+                s.StudentId,
+                s.StudentCode,
+                s.StudentName,
+                s.InstitutionId,
+                s.Institution.InstitutionName,
+                s.Institution.Area.GovernorateId,
+                s.Institution.Area.Governorate.GovernorateName,
+                s.StudentResults.Count))
+            .ToListAsync(ct);
         return new PagedResult<StudentDto> { Items = dtos, TotalCount = total, PageNumber = query.PageNumber, PageSize = query.PageSize };
     }
 
@@ -113,25 +123,39 @@ public class EducationService : IEducationService
     public async Task<PagedResult<StudentResultDto>> GetStudentResultsAsync(EducationFilterQuery query, CancellationToken ct = default)
     {
         var config = await _grading.GetConfigurationAsync(ct);
-        var q = _db.StudentResults
-            .Include(r => r.Student).ThenInclude(s => s.Institution).ThenInclude(i => i.Area).ThenInclude(a => a.Governorate)
-            .Include(r => r.Student).ThenInclude(s => s.Institution).ThenInclude(i => i.InstitutionType)
-            .Include(r => r.AcademicYear)
-            .AsQueryable();
+        var q = _db.StudentResults.AsNoTracking();
         if (query.InstitutionId.HasValue) q = q.Where(r => r.Student.InstitutionId == query.InstitutionId.Value);
         if (query.GovernorateId.HasValue) q = q.Where(r => r.Student.Institution.Area.GovernorateId == query.GovernorateId.Value);
         if (query.AcademicYearId.HasValue) q = q.Where(r => r.AcademicYearId == query.AcademicYearId.Value);
         if (!string.IsNullOrWhiteSpace(query.ResultStatus)) q = q.Where(r => r.ResultStatus == query.ResultStatus);
         var total = await q.CountAsync(ct);
-        var items = await q.OrderByDescending(r => r.AcademicYear.StartDate).ThenBy(r => r.Student.StudentName)
-            .Skip((query.PageNumber - 1) * query.PageSize).Take(query.PageSize).ToListAsync(ct);
-        var dtos = items.Select(r =>
+        var rows = await q.OrderByDescending(r => r.AcademicYear.StartDate).ThenBy(r => r.Student.StudentName)
+            .Skip((query.PageNumber - 1) * query.PageSize)
+            .Take(query.PageSize)
+            .Select(r => new
+            {
+                r.StudentResultId,
+                r.StudentId,
+                r.Student.StudentCode,
+                r.Student.StudentName,
+                r.Student.InstitutionId,
+                r.Student.Institution.InstitutionTypeId,
+                r.Student.Institution.InstitutionName,
+                r.Student.Institution.Area.GovernorateId,
+                r.Student.Institution.Area.Governorate.GovernorateName,
+                r.AcademicYearId,
+                r.AcademicYear.YearName,
+                r.TotalScore,
+                r.ResultStatus
+            })
+            .ToListAsync(ct);
+        var dtos = rows.Select(r =>
         {
-            var rule = config.ResolveRule(r.AcademicYearId, r.Student.Institution.InstitutionTypeId, r.Student.InstitutionId);
-            return new StudentResultDto(r.StudentResultId, r.StudentId, r.Student.StudentCode, r.Student.StudentName,
-                r.Student.InstitutionId, r.Student.Institution.InstitutionName,
-                r.Student.Institution.Area.GovernorateId, r.Student.Institution.Area.Governorate.GovernorateName,
-                r.AcademicYearId, r.AcademicYear.YearName, r.TotalScore, rule.MaxScore, rule.PassingThreshold, r.ResultStatus);
+            var rule = config.ResolveRule(r.AcademicYearId, r.InstitutionTypeId, r.InstitutionId);
+            return new StudentResultDto(r.StudentResultId, r.StudentId, r.StudentCode, r.StudentName,
+                r.InstitutionId, r.InstitutionName,
+                r.GovernorateId, r.GovernorateName,
+                r.AcademicYearId, r.YearName, r.TotalScore, rule.MaxScore, rule.PassingThreshold, r.ResultStatus);
         }).ToList();
         return new PagedResult<StudentResultDto> { Items = dtos, TotalCount = total, PageNumber = query.PageNumber, PageSize = query.PageSize };
     }
@@ -196,6 +220,7 @@ public class EducationService : IEducationService
     {
         var config = await _grading.GetConfigurationAsync(ct);
         var q = _db.StudentResults
+            .AsNoTracking()
             .Include(r => r.Student).ThenInclude(s => s.Institution).ThenInclude(i => i.Area).ThenInclude(a => a.Governorate)
             .Include(r => r.Student).ThenInclude(s => s.Institution).ThenInclude(i => i.InstitutionType)
             .Include(r => r.AcademicYear)

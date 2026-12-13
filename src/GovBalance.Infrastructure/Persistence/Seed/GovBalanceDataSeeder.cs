@@ -14,6 +14,16 @@ public static class GovBalanceDataSeeder
 {
     public static async Task SeedAsync(GovBalanceDbContext context, UserManager<AppUser> userManager, RoleManager<AppRole> roleManager)
     {
+        // Fast-path: skip redundant role/user/seed checks when database is already fully seeded
+        var alreadySeeded = await context.Governorates.AsNoTracking().CountAsync() == 27
+                            && await context.Users.AsNoTracking().CountAsync() >= 6
+                            && await context.SystemSettings.AsNoTracking().AnyAsync(s => s.SettingKey == "GradingConfiguration")
+                            && !await context.Institutions.AsNoTracking().AnyAsync(i => i.InstitutionName.Contains("Al-Amal Specialized Hospital"));
+        if (alreadySeeded)
+        {
+            return;
+        }
+
         // 1. Seed Roles
         foreach (var roleName in SystemRoles.All)
         {

@@ -1,9 +1,12 @@
+using System.IO.Compression;
 using System.Text;
 using GovBalance.API.Middleware;
 using GovBalance.API.Services;
 using GovBalance.Application.Interfaces;
 using GovBalance.Infrastructure;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.ResponseCompression;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -55,6 +58,18 @@ builder.Services.AddCors(options =>
     });
 });
 
+// Response Compression (Brotli + Gzip for instant JS/JSON loading)
+builder.Services.AddResponseCompression(options =>
+{
+    options.EnableForHttps = true;
+    options.Providers.Add<BrotliCompressionProvider>();
+    options.Providers.Add<GzipCompressionProvider>();
+    options.MimeTypes = ResponseCompressionDefaults.MimeTypes.Concat(
+        ["application/javascript", "text/css", "image/svg+xml", "application/json"]);
+});
+builder.Services.Configure<BrotliCompressionProviderOptions>(o => o.Level = CompressionLevel.Fastest);
+builder.Services.Configure<GzipCompressionProviderOptions>(o => o.Level = CompressionLevel.Fastest);
+
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
@@ -70,9 +85,12 @@ using (var scope = app.Services.CreateScope())
     try
     {
         var context = services.GetRequiredService<GovBalance.Infrastructure.Persistence.GovBalanceDbContext>();
+        await context.Database.MigrateAsync();
         var userManager = services.GetRequiredService<Microsoft.AspNetCore.Identity.UserManager<GovBalance.Infrastructure.Identity.AppUser>>();
         var roleManager = services.GetRequiredService<Microsoft.AspNetCore.Identity.RoleManager<GovBalance.Infrastructure.Identity.AppRole>>();
         await GovBalance.Infrastructure.Persistence.Seed.GovBalanceDataSeeder.SeedAsync(context, userManager, roleManager);
+        // Warm up EF Core query cache & SQL connection pool on startup
+        _ = await context.Governorates.AsNoTracking().CountAsync();
     }
     catch (Exception ex)
     {
@@ -87,10 +105,20 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI(c => c.SwaggerEndpoint("/swagger/v1/swagger.json", "GovBalance API v1"));
 }
 
+app.UseResponseCompression();
 app.UseCors("AllowAll");
 
 app.UseDefaultFiles();
-app.UseStaticFiles();
+app.UseStaticFiles(new StaticFileOptions
+{
+    OnPrepareResponse = ctx =>
+    {
+        if (ctx.Context.Request.Path.StartsWithSegments("/assets"))
+        {
+            ctx.Context.Response.Headers.CacheControl = "public,max-age=31536000,immutable";
+        }
+    }
+});
 
 app.UseAuthentication();
 app.UseAuthorization();

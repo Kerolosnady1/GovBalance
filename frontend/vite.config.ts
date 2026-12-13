@@ -8,6 +8,10 @@ export default defineConfig({
     react(),
     tailwindcss()
   ],
+  build: {
+    outDir: '../src/GovBalance.API/wwwroot',
+    emptyOutDir: true
+  },
   server: {
     port: 5173,
     host: true,

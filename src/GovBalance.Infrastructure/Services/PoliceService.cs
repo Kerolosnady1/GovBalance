@@ -18,11 +18,7 @@ public class PoliceService : IPoliceService
 
     public async Task<PagedResult<PoliceReportDto>> GetReportsAsync(PoliceFilterQuery query, CancellationToken ct = default)
     {
-        var q = _db.PoliceReports
-            .Include(r => r.InstitutionService).ThenInclude(isvc => isvc.Institution)
-                .ThenInclude(i => i.Area).ThenInclude(a => a.Governorate)
-            .Include(r => r.InstitutionService).ThenInclude(isvc => isvc.ServiceType)
-            .AsQueryable();
+        var q = _db.PoliceReports.AsNoTracking();
         if (query.GovernorateId.HasValue)
             q = q.Where(r => r.InstitutionService.Institution.Area.GovernorateId == query.GovernorateId.Value);
         if (query.InstitutionId.HasValue)
@@ -32,15 +28,17 @@ public class PoliceService : IPoliceService
         if (query.StartDate.HasValue) q = q.Where(r => r.ReportDate >= query.StartDate.Value);
         if (query.EndDate.HasValue) q = q.Where(r => r.ReportDate <= query.EndDate.Value);
         var total = await q.CountAsync(ct);
-        var items = await q.OrderByDescending(r => r.ReportDate)
-            .Skip((query.PageNumber - 1) * query.PageSize).Take(query.PageSize).ToListAsync(ct);
-        var dtos = items.Select(r => new PoliceReportDto(
-            r.PoliceReportId, r.ReportDate, r.ReportCategory, r.ReportStatus,
-            r.InstitutionServiceId, r.InstitutionService.InstitutionId,
-            r.InstitutionService.Institution.InstitutionName,
-            r.InstitutionService.Institution.Area.GovernorateId,
-            r.InstitutionService.Institution.Area.Governorate.GovernorateName,
-            r.InstitutionService.ServiceTypeId, r.InstitutionService.ServiceType.ServiceName)).ToList();
+        var dtos = await q.OrderByDescending(r => r.ReportDate)
+            .Skip((query.PageNumber - 1) * query.PageSize)
+            .Take(query.PageSize)
+            .Select(r => new PoliceReportDto(
+                r.PoliceReportId, r.ReportDate, r.ReportCategory, r.ReportStatus,
+                r.InstitutionServiceId, r.InstitutionService.InstitutionId,
+                r.InstitutionService.Institution.InstitutionName,
+                r.InstitutionService.Institution.Area.GovernorateId,
+                r.InstitutionService.Institution.Area.Governorate.GovernorateName,
+                r.InstitutionService.ServiceTypeId, r.InstitutionService.ServiceType.ServiceName))
+            .ToListAsync(ct);
         return new PagedResult<PoliceReportDto> { Items = dtos, TotalCount = total, PageNumber = query.PageNumber, PageSize = query.PageSize };
     }
 
@@ -91,6 +89,7 @@ public class PoliceService : IPoliceService
     public async Task<PoliceAnalyticsDto> GetAnalyticsAsync(PoliceFilterQuery query, CancellationToken ct = default)
     {
         var q = _db.PoliceReports
+            .AsNoTracking()
             .Include(r => r.InstitutionService).ThenInclude(isvc => isvc.Institution)
                 .ThenInclude(i => i.Area).ThenInclude(a => a.Governorate)
             .AsQueryable();

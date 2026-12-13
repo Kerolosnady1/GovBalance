@@ -20,9 +20,13 @@ public class InstitutionService : IInstitutionService
 
     public async Task<IReadOnlyList<InstitutionTypeDto>> GetInstitutionTypesAsync(CancellationToken ct = default)
     {
-        var types = await _db.InstitutionTypes.Include(t => t.Institutions).OrderBy(t => t.TypeName).ToListAsync(ct);
+        var types = await _db.InstitutionTypes
+            .AsNoTracking()
+            .OrderBy(t => t.TypeName)
+            .Select(t => new { t.InstitutionTypeId, t.TypeName, Count = t.Institutions.Count })
+            .ToListAsync(ct);
         return types.Select(t => new InstitutionTypeDto(t.InstitutionTypeId, t.TypeName,
-            InstitutionCompatibilityPolicy.GetSector(t.TypeName).ToString(), t.Institutions.Count)).ToList();
+            InstitutionCompatibilityPolicy.GetSector(t.TypeName).ToString(), t.Count)).ToList();
     }
 
     public async Task<InstitutionTypeDto> CreateInstitutionTypeAsync(CreateInstitutionTypeRequest request, CancellationToken ct = default)
@@ -38,14 +42,17 @@ public class InstitutionService : IInstitutionService
 
     public async Task<PagedResult<ServiceTypeDto>> GetServiceTypesAsync(PaginationQuery query, string? category, CancellationToken ct = default)
     {
-        var q = _db.ServiceTypes.Include(s => s.InstitutionServices).AsQueryable();
+        var q = _db.ServiceTypes.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(query.Search))
             q = q.Where(s => s.ServiceName.Contains(query.Search) || (s.ServiceCategory != null && s.ServiceCategory.Contains(query.Search)));
         if (!string.IsNullOrWhiteSpace(category))
             q = q.Where(s => s.ServiceCategory == category);
         var total = await q.CountAsync(ct);
-        var items = await q.OrderBy(s => s.ServiceName).Skip((query.PageNumber - 1) * query.PageSize).Take(query.PageSize).ToListAsync(ct);
-        var dtos = items.Select(s => new ServiceTypeDto(s.ServiceTypeId, s.ServiceName, s.ServiceCategory ?? "", s.Description, s.InstitutionServices.Count)).ToList();
+        var dtos = await q.OrderBy(s => s.ServiceName)
+            .Skip((query.PageNumber - 1) * query.PageSize)
+            .Take(query.PageSize)
+            .Select(s => new ServiceTypeDto(s.ServiceTypeId, s.ServiceName, s.ServiceCategory ?? "", s.Description, s.InstitutionServices.Count))
+            .ToListAsync(ct);
         return new PagedResult<ServiceTypeDto> { Items = dtos, TotalCount = total, PageNumber = query.PageNumber, PageSize = query.PageSize };
     }
 
@@ -73,16 +80,22 @@ public class InstitutionService : IInstitutionService
 
     public async Task<IReadOnlyList<InstitutionServiceDto>> GetInstitutionServicesAsync(int? institutionId, int? governorateId, string? category, CancellationToken ct = default)
     {
-        var q = _db.InstitutionServices
-            .Include(s => s.Institution).ThenInclude(i => i.Area)
-            .Include(s => s.ServiceType).AsQueryable();
+        var q = _db.InstitutionServices.AsNoTracking();
         if (institutionId.HasValue) q = q.Where(s => s.InstitutionId == institutionId.Value);
         if (governorateId.HasValue) q = q.Where(s => s.Institution.Area.GovernorateId == governorateId.Value);
         if (!string.IsNullOrWhiteSpace(category)) q = q.Where(s => s.ServiceType.ServiceCategory == category);
-        var items = await q.OrderBy(s => s.Institution.InstitutionName).ThenBy(s => s.ServiceType.ServiceName).ToListAsync(ct);
-        return items.Select(s => new InstitutionServiceDto(s.InstitutionServiceId, s.InstitutionId,
-            s.Institution.InstitutionName, s.ServiceTypeId, s.ServiceType.ServiceName,
-            s.ServiceType.ServiceCategory ?? "", s.ServiceType.Description)).ToList();
+        return await q
+            .OrderBy(s => s.Institution.InstitutionName)
+            .ThenBy(s => s.ServiceType.ServiceName)
+            .Select(s => new InstitutionServiceDto(
+                s.InstitutionServiceId,
+                s.InstitutionId,
+                s.Institution.InstitutionName,
+                s.ServiceTypeId,
+                s.ServiceType.ServiceName,
+                s.ServiceType.ServiceCategory ?? "",
+                s.ServiceType.Description))
+            .ToListAsync(ct);
     }
 
     public async Task<InstitutionServiceDto> AssignServiceAsync(AssignServiceRequest request, CancellationToken ct = default)
@@ -113,30 +126,44 @@ public class InstitutionService : IInstitutionService
 
     public async Task<PagedResult<InstitutionDto>> GetInstitutionsAsync(PaginationQuery query, int? governorateId, int? areaId, int? institutionTypeId, CancellationToken ct = default)
     {
-        var q = _db.Institutions
-            .Include(i => i.Area).ThenInclude(a => a.Governorate)
-            .Include(i => i.InstitutionType)
-            .Include(i => i.InstitutionServices)
-            .AsQueryable();
+        var q = _db.Institutions.AsNoTracking();
         if (governorateId.HasValue) q = q.Where(i => i.Area.GovernorateId == governorateId.Value);
         if (areaId.HasValue) q = q.Where(i => i.AreaId == areaId.Value);
         if (institutionTypeId.HasValue) q = q.Where(i => i.InstitutionTypeId == institutionTypeId.Value);
         if (!string.IsNullOrWhiteSpace(query.Search))
             q = q.Where(i => i.InstitutionName.Contains(query.Search) || i.Address.Contains(query.Search));
         var total = await q.CountAsync(ct);
-        var items = await q.OrderBy(i => i.InstitutionName).Skip((query.PageNumber - 1) * query.PageSize).Take(query.PageSize).ToListAsync(ct);
-        var dtos = items.Select(i => new InstitutionDto(
+        var rows = await q.OrderBy(i => i.InstitutionName)
+            .Skip((query.PageNumber - 1) * query.PageSize)
+            .Take(query.PageSize)
+            .Select(i => new
+            {
+                i.InstitutionId,
+                i.InstitutionName,
+                i.Address,
+                i.EstablishmentDate,
+                i.AreaId,
+                AreaName = i.Area.AreaName,
+                GovernorateId = i.Area.GovernorateId,
+                GovernorateName = i.Area.Governorate.GovernorateName,
+                i.InstitutionTypeId,
+                TypeName = i.InstitutionType.TypeName,
+                ServicesCount = i.InstitutionServices.Count
+            })
+            .ToListAsync(ct);
+        var dtos = rows.Select(i => new InstitutionDto(
             i.InstitutionId, i.InstitutionName, i.Address, i.EstablishmentDate,
-            i.AreaId, i.Area.AreaName, i.Area.GovernorateId, i.Area.Governorate.GovernorateName,
-            i.InstitutionTypeId, i.InstitutionType.TypeName,
-            InstitutionCompatibilityPolicy.GetSector(i.InstitutionType.TypeName).ToString(),
-            i.InstitutionServices.Count)).ToList();
+            i.AreaId, i.AreaName, i.GovernorateId, i.GovernorateName,
+            i.InstitutionTypeId, i.TypeName,
+            InstitutionCompatibilityPolicy.GetSector(i.TypeName).ToString(),
+            i.ServicesCount)).ToList();
         return new PagedResult<InstitutionDto> { Items = dtos, TotalCount = total, PageNumber = query.PageNumber, PageSize = query.PageSize };
     }
 
     public async Task<InstitutionDetailDto> GetInstitutionByIdAsync(int institutionId, CancellationToken ct = default)
     {
         var i = await _db.Institutions
+            .AsNoTracking()
             .Include(i => i.Area).ThenInclude(a => a.Governorate)
             .Include(i => i.InstitutionType)
             .Include(i => i.InstitutionServices).ThenInclude(s => s.ServiceType)

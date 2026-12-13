@@ -18,8 +18,11 @@ public class HealthcareService : IHealthcareService
 
     public async Task<IReadOnlyList<SurgeryTypeDto>> GetSurgeryTypesAsync(CancellationToken ct = default)
     {
-        var types = await _db.SurgeryTypes.Include(t => t.Surgeries).OrderBy(t => t.SurgeryTypeName).ToListAsync(ct);
-        return types.Select(t => new SurgeryTypeDto(t.SurgeryTypeId, t.SurgeryTypeName, t.Surgeries.Count)).ToList();
+        return await _db.SurgeryTypes
+            .AsNoTracking()
+            .OrderBy(t => t.SurgeryTypeName)
+            .Select(t => new SurgeryTypeDto(t.SurgeryTypeId, t.SurgeryTypeName, t.Surgeries.Count))
+            .ToListAsync(ct);
     }
 
     public async Task<SurgeryTypeDto> CreateSurgeryTypeAsync(CreateSurgeryTypeRequest request, CancellationToken ct = default)
@@ -34,7 +37,7 @@ public class HealthcareService : IHealthcareService
 
     public async Task<IReadOnlyList<SurgeryOutcomeDto>> GetSurgeryOutcomesAsync(CancellationToken ct = default)
     {
-        var outcomes = await _db.SurgeryOutcomes.OrderBy(o => o.OutcomeName).ToListAsync(ct);
+        var outcomes = await _db.SurgeryOutcomes.AsNoTracking().OrderBy(o => o.OutcomeName).ToListAsync(ct);
         return outcomes.Select(o => new SurgeryOutcomeDto(o.OutcomeId, o.OutcomeName, o.Description,
             DomainStatuses.SurgeryOutcome.IsClassified(o.OutcomeName))).ToList();
     }
@@ -52,13 +55,7 @@ public class HealthcareService : IHealthcareService
 
     public async Task<PagedResult<SurgeryDto>> GetSurgeriesAsync(SurgeryFilterQuery query, CancellationToken ct = default)
     {
-        var q = _db.Surgeries
-            .Include(s => s.InstitutionService).ThenInclude(isvc => isvc.Institution)
-                .ThenInclude(i => i.Area).ThenInclude(a => a.Governorate)
-            .Include(s => s.InstitutionService).ThenInclude(isvc => isvc.ServiceType)
-            .Include(s => s.SurgeryType)
-            .Include(s => s.SurgeryOutcome)
-            .AsQueryable();
+        var q = _db.Surgeries.AsNoTracking();
         if (query.GovernorateId.HasValue)
             q = q.Where(s => s.InstitutionService.Institution.Area.GovernorateId == query.GovernorateId.Value);
         if (query.InstitutionId.HasValue)
@@ -68,18 +65,36 @@ public class HealthcareService : IHealthcareService
         if (query.StartDate.HasValue) q = q.Where(s => s.SurgeryDate >= query.StartDate.Value);
         if (query.EndDate.HasValue) q = q.Where(s => s.SurgeryDate <= query.EndDate.Value);
         var total = await q.CountAsync(ct);
-        var items = await q.OrderByDescending(s => s.SurgeryDate)
-            .Skip((query.PageNumber - 1) * query.PageSize).Take(query.PageSize).ToListAsync(ct);
-        var dtos = items.Select(s => new SurgeryDto(
+        var rows = await q.OrderByDescending(s => s.SurgeryDate)
+            .Skip((query.PageNumber - 1) * query.PageSize)
+            .Take(query.PageSize)
+            .Select(s => new
+            {
+                s.SurgeryId,
+                s.SurgeryDate,
+                s.InstitutionServiceId,
+                s.InstitutionService.InstitutionId,
+                s.InstitutionService.Institution.InstitutionName,
+                s.InstitutionService.Institution.Area.GovernorateId,
+                s.InstitutionService.Institution.Area.Governorate.GovernorateName,
+                s.InstitutionService.ServiceTypeId,
+                s.InstitutionService.ServiceType.ServiceName,
+                s.SurgeryTypeId,
+                s.SurgeryType.SurgeryTypeName,
+                s.OutcomeId,
+                s.SurgeryOutcome.OutcomeName
+            })
+            .ToListAsync(ct);
+        var dtos = rows.Select(s => new SurgeryDto(
             s.SurgeryId, s.SurgeryDate,
-            s.InstitutionServiceId, s.InstitutionService.InstitutionId,
-            s.InstitutionService.Institution.InstitutionName,
-            s.InstitutionService.Institution.Area.GovernorateId,
-            s.InstitutionService.Institution.Area.Governorate.GovernorateName,
-            s.InstitutionService.ServiceTypeId, s.InstitutionService.ServiceType.ServiceName,
-            s.SurgeryTypeId, s.SurgeryType.SurgeryTypeName,
-            s.OutcomeId, s.SurgeryOutcome.OutcomeName,
-            DomainStatuses.SurgeryOutcome.IsClassified(s.SurgeryOutcome.OutcomeName))).ToList();
+            s.InstitutionServiceId, s.InstitutionId,
+            s.InstitutionName,
+            s.GovernorateId,
+            s.GovernorateName,
+            s.ServiceTypeId, s.ServiceName,
+            s.SurgeryTypeId, s.SurgeryTypeName,
+            s.OutcomeId, s.OutcomeName,
+            DomainStatuses.SurgeryOutcome.IsClassified(s.OutcomeName))).ToList();
         return new PagedResult<SurgeryDto> { Items = dtos, TotalCount = total, PageNumber = query.PageNumber, PageSize = query.PageSize };
     }
 
@@ -129,12 +144,7 @@ public class HealthcareService : IHealthcareService
 
     public async Task<HealthcareAnalyticsDto> GetAnalyticsAsync(SurgeryFilterQuery query, CancellationToken ct = default)
     {
-        var q = _db.Surgeries
-            .Include(s => s.InstitutionService).ThenInclude(isvc => isvc.Institution)
-                .ThenInclude(i => i.Area).ThenInclude(a => a.Governorate)
-            .Include(s => s.InstitutionService).ThenInclude(isvc => isvc.ServiceType)
-            .Include(s => s.SurgeryType).Include(s => s.SurgeryOutcome)
-            .AsQueryable();
+        var q = _db.Surgeries.AsNoTracking();
         if (query.GovernorateId.HasValue)
             q = q.Where(s => s.InstitutionService.Institution.Area.GovernorateId == query.GovernorateId.Value);
         if (query.InstitutionId.HasValue)
@@ -144,40 +154,53 @@ public class HealthcareService : IHealthcareService
         if (query.StartDate.HasValue) q = q.Where(s => s.SurgeryDate >= query.StartDate.Value);
         if (query.EndDate.HasValue) q = q.Where(s => s.SurgeryDate <= query.EndDate.Value);
 
-        var surgeries = await q.ToListAsync(ct);
+        var surgeries = await q
+            .Select(s => new
+            {
+                s.SurgeryDate,
+                s.SurgeryTypeId,
+                s.SurgeryType.SurgeryTypeName,
+                OutcomeName = s.SurgeryOutcome.OutcomeName,
+                s.InstitutionService.InstitutionId,
+                s.InstitutionService.Institution.InstitutionName,
+                s.InstitutionService.Institution.Area.GovernorateId,
+                GovernorateName = s.InstitutionService.Institution.Area.Governorate.GovernorateName
+            })
+            .ToListAsync(ct);
+
         var total = surgeries.Count;
-        var successful = surgeries.Count(s => s.SurgeryOutcome.OutcomeName.Equals("Successful", StringComparison.OrdinalIgnoreCase));
-        var unsuccessful = surgeries.Count(s => s.SurgeryOutcome.OutcomeName.Equals("Unsuccessful", StringComparison.OrdinalIgnoreCase));
+        var successful = surgeries.Count(s => s.OutcomeName.Equals("Successful", StringComparison.OrdinalIgnoreCase));
+        var unsuccessful = surgeries.Count(s => s.OutcomeName.Equals("Unsuccessful", StringComparison.OrdinalIgnoreCase));
         var unknown = total - successful - unsuccessful;
         var (successRate, failureRate, classified) = AnalyticsCalculator.ComputeSurgicalRates(successful, unsuccessful);
 
         // By hospital
-        var byHospital = surgeries.GroupBy(s => new { s.InstitutionService.InstitutionId, s.InstitutionService.Institution.InstitutionName, s.InstitutionService.Institution.Area.GovernorateId, GovName = s.InstitutionService.Institution.Area.Governorate.GovernorateName })
+        var byHospital = surgeries.GroupBy(s => new { s.InstitutionId, s.InstitutionName, s.GovernorateId, GovName = s.GovernorateName })
             .Select(g =>
             {
-                var gs = g.Count(s => s.SurgeryOutcome.OutcomeName.Equals("Successful", StringComparison.OrdinalIgnoreCase));
-                var gu = g.Count(s => s.SurgeryOutcome.OutcomeName.Equals("Unsuccessful", StringComparison.OrdinalIgnoreCase));
+                var gs = g.Count(s => s.OutcomeName.Equals("Successful", StringComparison.OrdinalIgnoreCase));
+                var gu = g.Count(s => s.OutcomeName.Equals("Unsuccessful", StringComparison.OrdinalIgnoreCase));
                 var (sr, fr, gc) = AnalyticsCalculator.ComputeSurgicalRates(gs, gu);
                 return new HospitalSurgerySummaryDto(g.Key.InstitutionId, g.Key.InstitutionName, g.Key.GovernorateId, g.Key.GovName, g.Count(), gs, gu, g.Count() - gs - gu, gc, sr, fr);
             }).OrderByDescending(x => x.TotalSurgeries).ToList();
 
         // By governorate
-        var byGov = surgeries.GroupBy(s => new { s.InstitutionService.Institution.Area.GovernorateId, GovName = s.InstitutionService.Institution.Area.Governorate.GovernorateName })
+        var byGov = surgeries.GroupBy(s => new { s.GovernorateId, GovName = s.GovernorateName })
             .Select(g =>
             {
-                var gs = g.Count(s => s.SurgeryOutcome.OutcomeName.Equals("Successful", StringComparison.OrdinalIgnoreCase));
-                var gu = g.Count(s => s.SurgeryOutcome.OutcomeName.Equals("Unsuccessful", StringComparison.OrdinalIgnoreCase));
+                var gs = g.Count(s => s.OutcomeName.Equals("Successful", StringComparison.OrdinalIgnoreCase));
+                var gu = g.Count(s => s.OutcomeName.Equals("Unsuccessful", StringComparison.OrdinalIgnoreCase));
                 var (sr, fr, gc) = AnalyticsCalculator.ComputeSurgicalRates(gs, gu);
-                var hCount = g.Select(s => s.InstitutionService.InstitutionId).Distinct().Count();
+                var hCount = g.Select(s => s.InstitutionId).Distinct().Count();
                 return new GovernorateSurgerySummaryDto(g.Key.GovernorateId, g.Key.GovName, hCount, g.Count(), gs, gu, g.Count() - gs - gu, gc, sr, fr);
             }).OrderByDescending(x => x.TotalSurgeries).ToList();
 
         // By surgery type
-        var byType = surgeries.GroupBy(s => new { s.SurgeryTypeId, s.SurgeryType.SurgeryTypeName })
+        var byType = surgeries.GroupBy(s => new { s.SurgeryTypeId, s.SurgeryTypeName })
             .Select(g =>
             {
-                var gs = g.Count(s => s.SurgeryOutcome.OutcomeName.Equals("Successful", StringComparison.OrdinalIgnoreCase));
-                var gu = g.Count(s => s.SurgeryOutcome.OutcomeName.Equals("Unsuccessful", StringComparison.OrdinalIgnoreCase));
+                var gs = g.Count(s => s.OutcomeName.Equals("Successful", StringComparison.OrdinalIgnoreCase));
+                var gu = g.Count(s => s.OutcomeName.Equals("Unsuccessful", StringComparison.OrdinalIgnoreCase));
                 var (sr, _, _) = AnalyticsCalculator.ComputeSurgicalRates(gs, gu);
                 return new SurgeryTypeDistributionDto(g.Key.SurgeryTypeId, g.Key.SurgeryTypeName, g.Count(), gs, gu, sr);
             }).OrderByDescending(x => x.Count).ToList();
@@ -187,8 +210,8 @@ public class HealthcareService : IHealthcareService
             .OrderBy(g => g.Key.Year).ThenBy(g => g.Key.Month)
             .Select(g =>
             {
-                var gs = g.Count(s => s.SurgeryOutcome.OutcomeName.Equals("Successful", StringComparison.OrdinalIgnoreCase));
-                var gu = g.Count(s => s.SurgeryOutcome.OutcomeName.Equals("Unsuccessful", StringComparison.OrdinalIgnoreCase));
+                var gs = g.Count(s => s.OutcomeName.Equals("Successful", StringComparison.OrdinalIgnoreCase));
+                var gu = g.Count(s => s.OutcomeName.Equals("Unsuccessful", StringComparison.OrdinalIgnoreCase));
                 var (sr, _, _) = AnalyticsCalculator.ComputeSurgicalRates(gs, gu);
                 return new SurgeryTrendPointDto($"{g.Key.Year}-{g.Key.Month:D2}", g.Count(), gs, gu, g.Count() - gs - gu, sr);
             }).ToList();

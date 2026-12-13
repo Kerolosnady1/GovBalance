@@ -1,0 +1,4 @@
+1- Database Optimization for faster 
+
+ipconfig | findstr "IPv4"; dotnet run --no-restore --project src/GovBalance.API --urls "http://*:5000"
+

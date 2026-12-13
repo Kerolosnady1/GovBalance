@@ -15,3 +15,21 @@ D:\ACU\DB\GovBalance_C#\src\GovBalance.Infrastructure\obj\Debug\net10.0\GovBalan
 D:\ACU\DB\GovBalance_C#\src\GovBalance.Infrastructure\obj\Debug\net10.0\refint\GovBalance.Infrastructure.dll
 D:\ACU\DB\GovBalance_C#\src\GovBalance.Infrastructure\obj\Debug\net10.0\GovBalance.Infrastructure.pdb
 D:\ACU\DB\GovBalance_C#\src\GovBalance.Infrastructure\obj\Debug\net10.0\ref\GovBalance.Infrastructure.dll
+E:\Courses\ACU_Materials-3\Semester1\database 1\project\GovBalance_C#\GovBalance_C#\src\GovBalance.Infrastructure\bin\Debug\net10.0\GovBalance.Infrastructure.deps.json
+E:\Courses\ACU_Materials-3\Semester1\database 1\project\GovBalance_C#\GovBalance_C#\src\GovBalance.Infrastructure\bin\Debug\net10.0\GovBalance.Infrastructure.dll
+E:\Courses\ACU_Materials-3\Semester1\database 1\project\GovBalance_C#\GovBalance_C#\src\GovBalance.Infrastructure\bin\Debug\net10.0\GovBalance.Infrastructure.pdb
+E:\Courses\ACU_Materials-3\Semester1\database 1\project\GovBalance_C#\GovBalance_C#\src\GovBalance.Infrastructure\bin\Debug\net10.0\GovBalance.Application.dll
+E:\Courses\ACU_Materials-3\Semester1\database 1\project\GovBalance_C#\GovBalance_C#\src\GovBalance.Infrastructure\bin\Debug\net10.0\GovBalance.Domain.dll
+E:\Courses\ACU_Materials-3\Semester1\database 1\project\GovBalance_C#\GovBalance_C#\src\GovBalance.Infrastructure\bin\Debug\net10.0\GovBalance.Domain.pdb
+E:\Courses\ACU_Materials-3\Semester1\database 1\project\GovBalance_C#\GovBalance_C#\src\GovBalance.Infrastructure\bin\Debug\net10.0\GovBalance.Application.pdb
+E:\Courses\ACU_Materials-3\Semester1\database 1\project\GovBalance_C#\GovBalance_C#\src\GovBalance.Infrastructure\obj\Debug\net10.0\GovBalance.Infrastructure.csproj.AssemblyReference.cache
+E:\Courses\ACU_Materials-3\Semester1\database 1\project\GovBalance_C#\GovBalance_C#\src\GovBalance.Infrastructure\obj\Debug\net10.0\GovBalance.Infrastructure.GeneratedMSBuildEditorConfig.editorconfig
+E:\Courses\ACU_Materials-3\Semester1\database 1\project\GovBalance_C#\GovBalance_C#\src\GovBalance.Infrastructure\obj\Debug\net10.0\GovBalance.Infrastructure.AssemblyInfoInputs.cache
+E:\Courses\ACU_Materials-3\Semester1\database 1\project\GovBalance_C#\GovBalance_C#\src\GovBalance.Infrastructure\obj\Debug\net10.0\GovBalance.Infrastructure.AssemblyInfo.cs
+E:\Courses\ACU_Materials-3\Semester1\database 1\project\GovBalance_C#\GovBalance_C#\src\GovBalance.Infrastructure\obj\Debug\net10.0\GovBalance.Infrastructure.csproj.CoreCompileInputs.cache
+E:\Courses\ACU_Materials-3\Semester1\database 1\project\GovBalance_C#\GovBalance_C#\src\GovBalance.Infrastructure\obj\Debug\net10.0\GovBalance.Infrastructure.sourcelink.json
+E:\Courses\ACU_Materials-3\Semester1\database 1\project\GovBalance_C#\GovBalance_C#\src\GovBalance.Infrastructure\obj\Debug\net10.0\GovBalan.C3E5DB80.Up2Date
+E:\Courses\ACU_Materials-3\Semester1\database 1\project\GovBalance_C#\GovBalance_C#\src\GovBalance.Infrastructure\obj\Debug\net10.0\GovBalance.Infrastructure.dll
+E:\Courses\ACU_Materials-3\Semester1\database 1\project\GovBalance_C#\GovBalance_C#\src\GovBalance.Infrastructure\obj\Debug\net10.0\refint\GovBalance.Infrastructure.dll
+E:\Courses\ACU_Materials-3\Semester1\database 1\project\GovBalance_C#\GovBalance_C#\src\GovBalance.Infrastructure\obj\Debug\net10.0\GovBalance.Infrastructure.pdb
+E:\Courses\ACU_Materials-3\Semester1\database 1\project\GovBalance_C#\GovBalance_C#\src\GovBalance.Infrastructure\obj\Debug\net10.0\ref\GovBalance.Infrastructure.dll

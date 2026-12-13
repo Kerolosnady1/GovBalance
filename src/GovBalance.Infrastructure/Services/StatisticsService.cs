@@ -15,8 +15,11 @@ public class StatisticsService : IStatisticsService
 
     public async Task<IReadOnlyList<PerformanceMetricDto>> GetMetricsAsync(CancellationToken ct = default)
     {
-        var metrics = await _db.PerformanceMetrics.Include(m => m.StatisticalRecords).OrderBy(m => m.MetricName).ToListAsync(ct);
-        return metrics.Select(m => new PerformanceMetricDto(m.MetricId, m.MetricName, m.Description, m.UnitOfMeasure, m.StatisticalRecords.Count)).ToList();
+        return await _db.PerformanceMetrics
+            .AsNoTracking()
+            .OrderBy(m => m.MetricName)
+            .Select(m => new PerformanceMetricDto(m.MetricId, m.MetricName, m.Description, m.UnitOfMeasure, m.StatisticalRecords.Count))
+            .ToListAsync(ct);
     }
 
     public async Task<PerformanceMetricDto> CreateMetricAsync(CreatePerformanceMetricRequest request, CancellationToken ct = default)
@@ -42,8 +45,11 @@ public class StatisticsService : IStatisticsService
 
     public async Task<IReadOnlyList<ReportingPeriodDto>> GetReportingPeriodsAsync(CancellationToken ct = default)
     {
-        var periods = await _db.ReportingPeriods.Include(p => p.StatisticalRecords).OrderByDescending(p => p.StartDate).ToListAsync(ct);
-        return periods.Select(p => new ReportingPeriodDto(p.PeriodId, p.PeriodName, p.StartDate, p.EndDate, p.StatisticalRecords.Count)).ToList();
+        return await _db.ReportingPeriods
+            .AsNoTracking()
+            .OrderByDescending(p => p.StartDate)
+            .Select(p => new ReportingPeriodDto(p.PeriodId, p.PeriodName, p.StartDate, p.EndDate, p.StatisticalRecords.Count))
+            .ToListAsync(ct);
     }
 
     public async Task<ReportingPeriodDto> CreateReportingPeriodAsync(CreateReportingPeriodRequest request, CancellationToken ct = default)
@@ -71,28 +77,25 @@ public class StatisticsService : IStatisticsService
 
     public async Task<PagedResult<StatisticalRecordDto>> GetStatisticalRecordsAsync(StatisticalRecordFilterQuery query, CancellationToken ct = default)
     {
-        var q = _db.StatisticalRecords
-            .Include(r => r.InstitutionService).ThenInclude(isvc => isvc.Institution).ThenInclude(i => i.Area).ThenInclude(a => a.Governorate)
-            .Include(r => r.InstitutionService).ThenInclude(isvc => isvc.ServiceType)
-            .Include(r => r.PerformanceMetric)
-            .Include(r => r.ReportingPeriod)
-            .AsQueryable();
+        var q = _db.StatisticalRecords.AsNoTracking();
         if (query.GovernorateId.HasValue) q = q.Where(r => r.InstitutionService.Institution.Area.GovernorateId == query.GovernorateId.Value);
         if (query.InstitutionId.HasValue) q = q.Where(r => r.InstitutionService.InstitutionId == query.InstitutionId.Value);
         if (query.MetricId.HasValue) q = q.Where(r => r.MetricId == query.MetricId.Value);
         if (query.PeriodId.HasValue) q = q.Where(r => r.PeriodId == query.PeriodId.Value);
         if (query.ServiceTypeId.HasValue) q = q.Where(r => r.InstitutionService.ServiceTypeId == query.ServiceTypeId.Value);
         var total = await q.CountAsync(ct);
-        var items = await q.OrderByDescending(r => r.ReportingPeriod.StartDate)
-            .Skip((query.PageNumber - 1) * query.PageSize).Take(query.PageSize).ToListAsync(ct);
-        var dtos = items.Select(r => new StatisticalRecordDto(r.RecordId, r.MetricValue,
-            r.InstitutionServiceId, r.InstitutionService.InstitutionId,
-            r.InstitutionService.Institution.InstitutionName,
-            r.InstitutionService.Institution.Area.GovernorateId,
-            r.InstitutionService.Institution.Area.Governorate.GovernorateName,
-            r.InstitutionService.ServiceTypeId, r.InstitutionService.ServiceType.ServiceName,
-            r.MetricId, r.PerformanceMetric.MetricName, r.PerformanceMetric.UnitOfMeasure,
-            r.PeriodId, r.ReportingPeriod.PeriodName, r.ReportingPeriod.StartDate, r.ReportingPeriod.EndDate)).ToList();
+        var dtos = await q.OrderByDescending(r => r.ReportingPeriod.StartDate)
+            .Skip((query.PageNumber - 1) * query.PageSize)
+            .Take(query.PageSize)
+            .Select(r => new StatisticalRecordDto(r.RecordId, r.MetricValue,
+                r.InstitutionServiceId, r.InstitutionService.InstitutionId,
+                r.InstitutionService.Institution.InstitutionName,
+                r.InstitutionService.Institution.Area.GovernorateId,
+                r.InstitutionService.Institution.Area.Governorate.GovernorateName,
+                r.InstitutionService.ServiceTypeId, r.InstitutionService.ServiceType.ServiceName,
+                r.MetricId, r.PerformanceMetric.MetricName, r.PerformanceMetric.UnitOfMeasure,
+                r.PeriodId, r.ReportingPeriod.PeriodName, r.ReportingPeriod.StartDate, r.ReportingPeriod.EndDate))
+            .ToListAsync(ct);
         return new PagedResult<StatisticalRecordDto> { Items = dtos, TotalCount = total, PageNumber = query.PageNumber, PageSize = query.PageSize };
     }
 

@@ -19,6 +19,7 @@ public class AmbulanceService : IAmbulanceService
     public async Task<PagedResult<AmbulanceIncidentDto>> GetIncidentsAsync(AmbulanceFilterQuery query, CancellationToken ct = default)
     {
         var q = _db.AmbulanceIncidents
+            .AsNoTracking()
             .Include(i => i.InstitutionService).ThenInclude(isvc => isvc.Institution)
                 .ThenInclude(inst => inst.Area).ThenInclude(a => a.Governorate)
             .Include(i => i.InstitutionService).ThenInclude(isvc => isvc.ServiceType)
@@ -91,6 +92,7 @@ public class AmbulanceService : IAmbulanceService
     public async Task<AmbulanceAnalyticsDto> GetAnalyticsAsync(AmbulanceFilterQuery query, CancellationToken ct = default)
     {
         var q = _db.AmbulanceIncidents
+            .AsNoTracking()
             .Include(i => i.InstitutionService).ThenInclude(isvc => isvc.Institution)
                 .ThenInclude(inst => inst.Area).ThenInclude(a => a.Governorate)
             .AsQueryable();
