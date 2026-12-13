@@ -1,0 +1,2947 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GovBalance — Unified Database Hub & Architecture</title>
+  <style>
+    :root {
+      --bg: #070B14;
+      --card-bg: #111827;
+      --card-border: #1E293B;
+      --text: #F8FAFC;
+      --text-muted: #94A3B8;
+      --pk-color: #F59E0B;
+      --pk-bg: rgba(245, 158, 11, 0.15);
+      --fk-color: #38BDF8;
+      --fk-bg: rgba(56, 189, 248, 0.15);
+      --pkfk-color: #C084FC;
+      --pkfk-bg: rgba(192, 132, 252, 0.15);
+      --accent-geo: #0284C7;
+      --accent-inst: #2563EB;
+      --accent-edu: #7C3AED;
+      --accent-health: #059669;
+      --accent-emerg: #DC2626;
+      --accent-perf: #D97706;
+      --glow-blue: rgba(37, 99, 235, 0.25);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg);
+      background-image: 
+        radial-gradient(circle at 10% 10%, rgba(37, 99, 235, 0.08), transparent 35%),
+        radial-gradient(circle at 90% 20%, rgba(124, 58, 237, 0.08), transparent 35%),
+        radial-gradient(circle at 50% 80%, rgba(5, 150, 105, 0.05), transparent 45%);
+      color: var(--text);
+      line-height: 1.6;
+      padding-bottom: 60px;
+    }
+
+    /* Global Header */
+    header.hero {
+      background: rgba(15, 23, 42, 0.85);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid rgba(51, 65, 85, 0.6);
+      padding: 24px 36px;
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+      box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.6);
+    }
+    .hero-container {
+      max-width: 1480px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+    .hero-left {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .logo-box {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #2563EB 0%, #7C3AED 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 15px rgba(37, 99, 235, 0.4);
+    }
+    .hero-titles h1 {
+      font-size: 1.65rem;
+      font-weight: 800;
+      color: #FFFFFF;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .hero-titles p {
+      color: var(--text-muted);
+      font-size: 0.88rem;
+    }
+    .hero-badges {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 4px;
+      flex-wrap: wrap;
+    }
+    .badge-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+    .badge-blue { background: rgba(37, 99, 235, 0.18); color: #93C5FD; border: 1px solid rgba(59, 130, 246, 0.3); }
+    .badge-green { background: rgba(5, 150, 105, 0.18); color: #6EE7B7; border: 1px solid rgba(16, 185, 129, 0.3); }
+    .badge-purple { background: rgba(124, 58, 237, 0.18); color: #C4B5FD; border: 1px solid rgba(139, 92, 246, 0.3); }
+    .hero-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Global Layout Container */
+    .app-wrap {
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+
+    /* Ribbon / Metrics Bar */
+    .metrics-ribbon {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .metric-chip {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.25);
+      transition: transform 0.2s, border-color 0.2s;
+    }
+    .metric-chip:hover {
+      transform: translateY(-2px);
+      border-color: #38BDF8;
+    }
+    .chip-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .chip-icon.blue { background: rgba(37,99,235,0.2); color: #60A5FA; }
+    .chip-icon.green { background: rgba(16,185,129,0.2); color: #34D399; }
+    .chip-icon.purple { background: rgba(124,58,237,0.2); color: #A78BFA; }
+    .chip-icon.amber { background: rgba(245,158,11,0.2); color: #FBBF24; }
+    .chip-data .val {
+      font-size: 1.55rem;
+      font-weight: 800;
+      color: #FFF;
+      line-height: 1.1;
+    }
+    .chip-data .lbl {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* Master Tabs Navigation */
+    .master-nav {
+      display: flex;
+      gap: 10px;
+      background: #0B1120;
+      padding: 6px;
+      border-radius: 14px;
+      border: 1px solid #1E293B;
+      margin-bottom: 24px;
+      overflow-x: auto;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+    }
+    .master-tab-btn {
+      padding: 12px 22px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.95rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+      transition: all 0.2s;
+    }
+    .master-tab-btn:hover {
+      color: #FFF;
+      background: rgba(255, 255, 255, 0.05);
+    }
+    .master-tab-btn.active {
+      background: var(--accent-inst);
+      color: #FFF;
+      box-shadow: 0 4px 15px rgba(37, 99, 235, 0.45);
+    }
+    .master-tab-btn .badge-count {
+      background: rgba(0,0,0,0.3);
+      padding: 2px 7px;
+      border-radius: 10px;
+      font-size: 0.75rem;
+    }
+
+    /* Tab Panes */
+    .pane-section {
+      display: none;
+      animation: fadeIn 0.3s ease;
+    }
+    .pane-section.active {
+      display: block;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Card Panels */
+    .panel-box {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 28px;
+      margin-bottom: 24px;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35);
+    }
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--card-border);
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .panel-head h2 {
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: #FFF;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .panel-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Buttons */
+    .btn {
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.88rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      text-decoration: none;
+      transition: all 0.2s;
+      border: none;
+    }
+    .btn-primary {
+      background: #2563EB;
+      color: #FFF;
+      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.4);
+    }
+    .btn-primary:hover { background: #1D4ED8; }
+    .btn-secondary {
+      background: #1E293B;
+      color: #F8FAFC;
+      border: 1px solid #334155;
+    }
+    .btn-secondary:hover { background: #334155; }
+    .btn-emerald {
+      background: #059669;
+      color: #FFF;
+      box-shadow: 0 2px 8px rgba(5, 150, 105, 0.4);
+    }
+    .btn-emerald:hover { background: #047857; }
+
+    /* Version Switcher Buttons */
+    .version-switch-bar {
+      display: flex;
+      gap: 8px;
+      background: #0B1120;
+      padding: 4px;
+      border-radius: 10px;
+      border: 1px solid #1E293B;
+      margin-bottom: 16px;
+      width: fit-content;
+    }
+    .v-btn {
+      padding: 8px 16px;
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.85rem;
+      transition: all 0.2s;
+    }
+    .v-btn.active {
+      background: #2563EB;
+      color: #FFF;
+      box-shadow: 0 2px 10px rgba(37, 99, 235, 0.4);
+    }
+
+    /* Image Display Box - Crisp Pure White Background for Clear ERD Visualization in Both Versions */
+    .img-display-box {
+      background: #FFFFFF;
+      border: 1px solid #CBD5E1;
+      border-radius: 14px;
+      padding: 24px;
+      text-align: center;
+      margin-bottom: 24px;
+      position: relative;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.25);
+    }
+    .img-display-box img {
+      max-width: 100%;
+      height: auto;
+      border-radius: 8px;
+      background-color: #FFFFFF;
+      box-shadow: 0 4px 18px rgba(0,0,0,0.12);
+      cursor: zoom-in;
+      transition: transform 0.2s;
+    }
+    .img-display-box img:hover {
+      transform: scale(1.008);
+    }
+    .img-caption {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid #E2E8F0;
+      color: #334155;
+      font-size: 0.85rem;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    /* Controls & Search */
+    .controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .search-box {
+      position: relative;
+      flex: 1;
+      max-width: 450px;
+    }
+    .search-box input {
+      width: 100%;
+      padding: 11px 16px 11px 40px;
+      background: #0B1120;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      color: #FFF;
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .search-box input:focus {
+      border-color: #38BDF8;
+      box-shadow: 0 0 15px rgba(56, 189, 248, 0.25);
+    }
+    .search-box svg {
+      position: absolute;
+      left: 14px;
+      top: 12px;
+      color: var(--text-muted);
+    }
+    .filter-pills {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .filter-btn {
+      padding: 6px 14px;
+      background: #111827;
+      border: 1px solid #1F2937;
+      border-radius: 20px;
+      color: var(--text-muted);
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .filter-btn:hover, .filter-btn.active {
+      background: #2563EB;
+      color: #FFF;
+      border-color: #3B82F6;
+    }
+
+    /* Tables Grid & Cards */
+    .tables-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+      gap: 20px;
+    }
+    .table-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+      transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
+    }
+    .table-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 25px rgba(0, 0, 0, 0.45);
+      border-color: #38BDF8;
+    }
+    .table-card.highlight {
+      border-color: #F59E0B !important;
+      box-shadow: 0 0 25px rgba(245, 158, 11, 0.6) !important;
+      transform: scale(1.02);
+    }
+    .table-header {
+      padding: 12px 18px;
+      font-weight: 700;
+      font-size: 1.05rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: #FFF;
+    }
+    .card-geo .table-header { background: var(--accent-geo); }
+    .card-inst .table-header { background: var(--accent-inst); }
+    .card-edu .table-header { background: var(--accent-edu); }
+    .card-health .table-header { background: var(--accent-health); }
+    .card-emerg .table-header { background: var(--accent-emerg); }
+    .card-perf .table-header { background: var(--accent-perf); }
+
+    .table-header .table-tag {
+      font-size: 0.75rem;
+      background: rgba(0,0,0,0.25);
+      padding: 2px 8px;
+      border-radius: 10px;
+      text-transform: uppercase;
+    }
+
+    .columns-list {
+      list-style: none;
+      padding: 8px 0;
+    }
+    .column-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 18px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+      font-size: 0.9rem;
+    }
+    .column-item:last-child {
+      border-bottom: none;
+    }
+    .col-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .tag-pk {
+      background: var(--pk-bg);
+      color: var(--pk-color);
+      border: 1px solid rgba(245, 158, 11, 0.3);
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-size: 0.7rem;
+      font-weight: 700;
+    }
+    .tag-fk {
+      background: var(--fk-bg);
+      color: var(--fk-color);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-size: 0.7rem;
+      font-weight: 700;
+    }
+    .tag-pkfk {
+      background: var(--pkfk-bg);
+      color: var(--pkfk-color);
+      border: 1px solid rgba(192, 132, 252, 0.3);
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-size: 0.7rem;
+      font-weight: 700;
+    }
+    .col-name {
+      color: #E2E8F0;
+    }
+    .col-pk .col-name {
+      font-weight: 600;
+      color: #FFF;
+      text-decoration: underline;
+    }
+    .ref-link {
+      font-size: 0.75rem;
+      color: var(--fk-color);
+      text-decoration: none;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: color 0.2s;
+    }
+    .ref-link:hover {
+      text-decoration: underline;
+      color: #7DD3FC;
+    }
+
+    /* Normalization Matrix Table */
+    .norm-table-wrapper {
+      overflow-x: auto;
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      margin-top: 16px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+    }
+    table.slide5-matrix {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+    table.slide5-matrix th {
+      background: #1E293B;
+      color: #FFF;
+      padding: 14px 16px;
+      text-align: left;
+      border-bottom: 2px solid #334155;
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    table.slide5-matrix td {
+      padding: 14px 16px;
+      border-bottom: 1px solid #1E293B;
+      vertical-align: top;
+      line-height: 1.5;
+    }
+    table.slide5-matrix tr:hover td {
+      background: rgba(255,255,255,0.02);
+    }
+    .norm-box {
+      background: #0B1120;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      font-size: 0.84rem;
+    }
+    .norm-title {
+      font-weight: 700;
+      color: #38BDF8;
+      margin-bottom: 4px;
+    }
+    .pass-badge {
+      background: rgba(16, 185, 129, 0.15);
+      color: #6EE7B7;
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-weight: 700;
+      display: inline-block;
+      font-size: 0.82rem;
+    }
+
+    /* SQL Workspace */
+    .ide-terminal {
+      background: #0B0F19;
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    }
+    .ide-header {
+      background: #111827;
+      padding: 10px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #1F2937;
+    }
+    .mac-dots {
+      display: flex;
+      gap: 6px;
+    }
+    .mac-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+    }
+    .dot-red { background: #EF4444; }
+    .dot-yellow { background: #F59E0B; }
+    .dot-green { background: #10B981; }
+
+    .sql-subtabs {
+      display: flex;
+      gap: 6px;
+      padding: 12px 18px 0 18px;
+      background: #0B0F19;
+      border-bottom: 1px solid #1E293B;
+    }
+    .sql-tab-btn {
+      padding: 8px 16px;
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-muted);
+      border-radius: 8px 8px 0 0;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.85rem;
+      transition: all 0.2s;
+    }
+    .sql-tab-btn.active {
+      background: #131C2E;
+      color: #38BDF8;
+      border-color: #1E293B;
+      border-bottom-color: #131C2E;
+    }
+    pre.sql-code-block {
+      background: #080C16;
+      color: #E2E8F0;
+      padding: 20px 24px;
+      margin: 0;
+      overflow-x: auto;
+      font-family: 'Consolas', 'Fira Code', 'Courier New', monospace;
+      font-size: 0.88rem;
+      line-height: 1.55;
+      max-height: 550px;
+    }
+
+    /* Analytics Results Table */
+    .kpi-result-card {
+      background: #111827;
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+    .kpi-result-card h4 {
+      color: #38BDF8;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    table.kpi-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+      margin-top: 8px;
+    }
+    table.kpi-table th {
+      background: #1E293B;
+      color: #FFF;
+      padding: 8px 12px;
+      text-align: left;
+      border-bottom: 1px solid #334155;
+    }
+    table.kpi-table td {
+      padding: 8px 12px;
+      border-bottom: 1px solid rgba(255,255,255,0.05);
+      color: #CBD5E1;
+    }
+
+    /* Fullscreen Modal */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(0,0,0,0.92);
+      backdrop-filter: blur(8px);
+      z-index: 2000;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+    .modal-overlay.active { display: flex; }
+    .modal-overlay img {
+      max-width: 95%;
+      max-height: 95%;
+      border-radius: 8px;
+      background-color: #FFFFFF;
+      padding: 16px;
+      box-shadow: 0 0 40px rgba(0,0,0,0.9);
+    }
+    .modal-close-btn {
+      position: absolute;
+      top: 24px; right: 28px;
+      color: #FFF;
+      font-size: 36px;
+      cursor: pointer;
+      font-weight: 300;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: #059669;
+      color: #FFF;
+      padding: 12px 24px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+      display: none;
+      z-index: 3000;
+      animation: slideUp 0.3s ease;
+    }
+    @keyframes slideUp {
+      from { transform: translateY(20px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    @media print {
+      header.hero, .master-nav, .panel-actions, .filter-pills, .search-box { display: none !important; }
+      .pane-section { display: block !important; page-break-after: always; }
+      body { background: #FFF !important; color: #000 !important; }
+      .panel-box, .table-card, .metric-chip { background: #FFF !important; color: #000 !important; border: 1px solid #CCC !important; box-shadow: none !important; }
+      pre.sql-code-block { background: #F8F8F8 !important; color: #000 !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ========================================================= -->
+  <!-- HERO APP BAR                                              -->
+  <!-- ========================================================= -->
+  <header class="hero">
+    <div class="hero-container">
+      <div class="hero-left">
+        <div class="logo-box">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#FFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <ellipse cx="12" cy="5" rx="9" ry="3"></ellipse>
+            <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path>
+            <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path>
+          </svg>
+        </div>
+        <div class="hero-titles">
+          <h1>GovBalance System — Master Architecture Portal</h1>
+          <p>Government Services Equality & Performance Analysis Platform &bull; Database 1 Project</p>
+          <div class="hero-badges">
+            <span class="badge-pill badge-blue">ACU Software Engineering</span>
+            <span class="badge-pill badge-green">Dr. Ahmed Abd ElNaser</span>
+            <span class="badge-pill badge-green">Eng. Monica ElKess</span>
+            <span class="badge-pill badge-purple">Team: Yousef • Philopateer • Kerolos • Shrouk • Noran</span>
+          </div>
+        </div>
+      </div>
+      <div class="hero-actions">
+        <a href="GovBalance.sql" download class="btn btn-emerald">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+          Download SQL
+        </a>
+        <a href="ERD_DatabaseI_Project_v2.drawio" download class="btn btn-secondary">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+          ERD v2 (.drawio)
+        </a>
+        <button onclick="window.print()" class="btn btn-secondary">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2m-12 0v4h12v-4"></path></svg>
+          Print / PDF
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="app-wrap">
+
+    <!-- KPI Metrics Ribbon -->
+    <div class="metrics-ribbon">
+      <div class="metric-chip">
+        <div class="chip-icon blue">
+          <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2"></path></svg>
+        </div>
+        <div class="chip-data">
+          <div class="val">18</div>
+          <div class="lbl">ERD Entities</div>
+        </div>
+      </div>
+      <div class="metric-chip">
+        <div class="chip-icon purple">
+          <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"></path></svg>
+        </div>
+        <div class="chip-data">
+          <div class="val">17</div>
+          <div class="lbl">Cardinality Links</div>
+        </div>
+      </div>
+      <div class="metric-chip">
+        <div class="chip-icon blue">
+          <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 6h16M4 10h16M4 14h16M4 18h16"></path></svg>
+        </div>
+        <div class="chip-data">
+          <div class="val">18</div>
+          <div class="lbl">Relational Tables</div>
+        </div>
+      </div>
+      <div class="metric-chip">
+        <div class="chip-icon green">
+          <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+        </div>
+        <div class="chip-data">
+          <div class="val" style="color:#34D399;">3NF & 4NF</div>
+          <div class="lbl">Normalization Level</div>
+        </div>
+      </div>
+      <div class="metric-chip">
+        <div class="chip-icon amber">
+          <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"></path></svg>
+        </div>
+        <div class="chip-data">
+          <div class="val" style="color:#FBBF24;">100%</div>
+          <div class="lbl">Tested SQL Code</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Master Nav Bar -->
+    <nav class="master-nav">
+      <button class="master-tab-btn active" onclick="openPane('pane-erd')">
+        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2"></path></svg>
+        1. ERD (Architecture)
+        <span class="badge-count">v2.0 New</span>
+      </button>
+      <button class="master-tab-btn" onclick="openPane('pane-mapping')">
+        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 6h16M4 10h16M4 14h16M4 18h16"></path></svg>
+        2. Relational Mapping
+        <span class="badge-count">18 Tables</span>
+      </button>
+      <button class="master-tab-btn" onclick="openPane('pane-norm')">
+        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 6l3 18h12l3-18H3z"></path></svg>
+        3. Normalization (Lab 6)
+        <span class="badge-count">0NF&rarr;4NF</span>
+      </button>
+      <button class="master-tab-btn" onclick="openPane('pane-sql')">
+        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"></path></svg>
+        4. SQL Workspace & Analytics
+        <span class="badge-count">Live</span>
+      </button>
+      <button class="master-tab-btn" onclick="openPane('pane-about')">
+        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+        5. Executive Architecture Guide
+      </button>
+    </nav>
+
+    <!-- ========================================================= -->
+    <!-- PANE 1: ERD ARCHITECTURE (NEW V2.0 + TOGGLE)             -->
+    <!-- ========================================================= -->
+    <div id="pane-erd" class="pane-section active">
+      <div class="panel-box">
+        <div class="panel-head">
+          <h2>
+            <span class="badge-pill badge-blue">Phase 1</span>
+            Complete Entity-Relationship Diagram (ERD v2.0 Architecture)
+          </h2>
+          <div class="panel-actions">
+            <a href="ERD_DatabaseI_Project_v2.drawio" download class="btn btn-primary">Download ERD v2 (.drawio)</a>
+            <a href="ERD_DatabaseI_Project_v2.drawio.html" target="_blank" class="btn btn-emerald">Open Interactive v2</a>
+            <a href="ERD_DatabaseI_Project.drawio" download class="btn btn-secondary">Download Draft v1</a>
+          </div>
+        </div>
+
+        <!-- Version Switcher Bar -->
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:16px;">
+          <div class="version-switch-bar">
+            <button class="v-btn active" id="btn-v2" onclick="switchErdVersion('v2')">✨ Version 2.0 (New Clean Modular Architecture)</button>
+            <button class="v-btn" id="btn-v1" onclick="switchErdVersion('v1')">Draft Version 1.0 (Original)</button>
+          </div>
+          <span style="font-size:0.85rem; color:var(--text-muted);">
+            <strong>Displaying:</strong> <span id="erd-current-lbl" style="color:#38BDF8; font-weight:700;">Version 2.0 (Vector Scalable Architecture)</span>
+          </span>
+        </div>
+
+        <!-- ERD Image Display -->
+        <div class="img-display-box">
+          <img id="erd-active-img" src="ERD_DatabaseI_Project_v2.svg" alt="GovBalance ERD Architecture v2" onclick="showFullscreenImg(this.src)" title="Click to view full size">
+          <div class="img-caption">
+            <span><strong>High Definition:</strong> Click anywhere on the diagram to expand into high-resolution fullscreen mode.</span>
+            <span class="badge-pill badge-purple">18 Entities &bull; 17 Cardinalities &bull; Zero Chaotic Crossings</span>
+          </div>
+        </div>
+
+        <!-- 17 Cardinalities Structured Matrix -->
+        <h3 style="color:#38BDF8; margin: 24px 0 12px 0;">17 Cardinality Relationships (Sector Hierarchy):</h3>
+        <div style="background:#080D1A; border:1px solid #1E293B; border-radius:12px; padding:20px; font-family:monospace; font-size:0.88rem; color:#93C5FD; line-height:1.8;">
+          1. <strong>Governorate &rarr; Area</strong> [1 : N] — Each governorate contains one or more municipal areas.<br>
+          2. <strong>Governorate &rarr; Governorate_Population</strong> [1 : N] — Identifying relationship on weak entity recording historical annual census counts.<br>
+          3. <strong>Area &rarr; Institution</strong> [1 : N] — Public facilities located in specific municipal areas.<br>
+          4. <strong>Institution_Type &rarr; Institution</strong> [1 : N] — Classifies hospitals, schools, police stations, and ambulance units.<br>
+          5. <strong>Institution &harr; Service_Type</strong> [M : N] — Resolved cleanly via junction table <code>Institution_service</code>.<br>
+          6. <strong>Institution_service &rarr; Surgery</strong> [1 : N] — Clinical surgeries logged under surgical service offerings.<br>
+          7. <strong>Surgery_Type &rarr; Surgery</strong> [1 : N] &bull; 8. <strong>Surgery_Outcome &rarr; Surgery</strong> [1 : N]<br>
+          9. <strong>Institution &rarr; Student</strong> [1 : N] — Student enrollments in public schools.<br>
+          10. <strong>Student &rarr; Student_Result</strong> [1 : N] &bull; 11. <strong>Academic_Year &rarr; Student_Result</strong> [1 : N]<br>
+          12. <strong>Institution_service &rarr; Police_Report</strong> [1 : N] — Police incident filings and status tracking.<br>
+          13. <strong>Institution_service &rarr; Ambulance_Incident</strong> [1 : N] — Dispatch timing and emergency patient transit.<br>
+          14. <strong>Institution_service &rarr; Statistical_Record</strong> [1 : N] — Fact table tracking macro institutional performance.<br>
+          15. <strong>Performance_Metric &rarr; Statistical_Record</strong> [1 : N] &bull; 16. <strong>Reporting_Period &rarr; Statistical_Record</strong> [1 : N]
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- PANE 2: RELATIONAL MAPPING                                -->
+    <!-- ========================================================= -->
+    <div id="pane-mapping" class="pane-section">
+      <div class="panel-box">
+        <div class="panel-head">
+          <h2>
+            <span class="badge-pill badge-purple">Phase 2</span>
+            Relational Schema Mapping (18 Fully-Mapped Tables)
+          </h2>
+          <div class="panel-actions">
+            <a href="ERD_Relational_Mapping.drawio" download class="btn btn-secondary">Download Mapping .drawio</a>
+            <a href="ERD_Relational_Mapping.html" target="_blank" class="btn btn-primary">Open Dedicated Schema Viewer</a>
+          </div>
+        </div>
+
+        <p style="color:var(--text-muted); margin-bottom: 20px;">
+          The relational schema below follows strict conversion rules: Primary Keys (PK) underlined, Foreign Keys (FK) marked,
+          weak entity composite keys formed, and M:N relationships linked through associative tables.
+        </p>
+
+        <!-- Diagram Showcase -->
+        <div class="img-display-box" style="margin-bottom:24px;">
+          <img src="ERD_Relational_Mapping.png" alt="GovBalance Relational Mapping" onclick="showFullscreenImg(this.src)" title="Click to open Fullscreen">
+          <div class="img-caption">
+            <span><strong>Interactive Feature:</strong> Click on any foreign key arrow (e.g. <code>&rarr; Governorate(G_id)</code>) to highlight and jump to the referenced table!</span>
+            <span class="badge-pill badge-green">18 Tables &bull; Zero Cycles</span>
+          </div>
+        </div>
+
+        <!-- Filter Controls -->
+        <div class="controls">
+          <div class="search-box">
+            <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"></circle><path d="M21 21l-4.35-4.35"></path></svg>
+            <input type="text" id="searchInput" placeholder="Search tables, columns, or keys (e.g., Surgery, G_id, Student)..." onkeyup="filterTables()">
+          </div>
+          <div class="filter-pills">
+            <button class="filter-btn active" onclick="filterCategory('all', this)">All (18)</button>
+            <button class="filter-btn" onclick="filterCategory('card-geo', this)">Geography (3)</button>
+            <button class="filter-btn" onclick="filterCategory('card-inst', this)">Institutions (4)</button>
+            <button class="filter-btn" onclick="filterCategory('card-edu', this)">Education (3)</button>
+            <button class="filter-btn" onclick="filterCategory('card-health', this)">Healthcare (3)</button>
+            <button class="filter-btn" onclick="filterCategory('card-emerg', this)">Emergency (2)</button>
+            <button class="filter-btn" onclick="filterCategory('card-perf', this)">Analytics (3)</button>
+          </div>
+        </div>
+
+        <!-- 18 Tables Grid (Injected from ERD_Relational_Mapping.html) -->
+        <div class="tables-grid" id="tablesContainer">
+          <div class="table-card card-geo" id="tbl-Governorate">
+          <div class="table-header">
+            <span>Governorate</span>
+            <span class="table-tag">Strong Entity</span>
+          </div>
+          <ul class="columns-list">
+            <li class="column-item col-pk">
+              <div class="col-left"><span class="tag-pk">PK</span><span class="col-name">G_id</span></div>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="col-name">G_Name</span></div>
+            </li>
+          </ul>
+        </div>
+
+        <!-- Governorate_Population -->
+        <div class="table-card card-geo" id="tbl-Governorate_Population" style="border: 2px dashed #F59E0B;">
+          <div class="table-header" style="background: #0284C7;">
+            <span>Governorate_Population</span>
+            <span class="table-tag" style="background:#B45309;">Weak Entity</span>
+          </div>
+          <ul class="columns-list">
+            <li class="column-item col-pk">
+              <div class="col-left"><span class="tag-pkfk">PK/FK</span><span class="col-name">G_id</span></div>
+              <a class="ref-link" onclick="highlightTable('tbl-Governorate')">&rarr; Governorate(G_id)</a>
+            </li>
+            <li class="column-item col-pk col-partial">
+              <div class="col-left"><span class="tag-pk">PK</span><span class="col-name">Population_Year</span></div>
+              <span style="font-size: 0.75rem; color:#FCD34D;">(Partial Key)</span>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="col-name">Population_Count</span></div>
+            </li>
+          </ul>
+        </div>
+
+        <!-- Area -->
+        <div class="table-card card-geo" id="tbl-Area">
+          <div class="table-header">
+            <span>Area</span>
+            <span class="table-tag">Strong Entity</span>
+          </div>
+          <ul class="columns-list">
+            <li class="column-item col-pk">
+              <div class="col-left"><span class="tag-pk">PK</span><span class="col-name">Area_ID</span></div>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="col-name">A_Name</span></div>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="tag-fk">FK</span><span class="col-name">G_id</span></div>
+              <a class="ref-link" onclick="highlightTable('tbl-Governorate')">&rarr; Governorate(G_id)</a>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. Institutional Core & Services -->
+    <div class="module-group">
+      <div class="module-header module-inst">
+        <h2>Institutional Core & Services Module</h2>
+      </div>
+      <div class="tables-grid">
+        <!-- Institution_Type -->
+        <div class="table-card card-inst" id="tbl-Institution_Type">
+          <div class="table-header">
+            <span>Institution_Type</span>
+            <span class="table-tag">Lookup</span>
+          </div>
+          <ul class="columns-list">
+            <li class="column-item col-pk">
+              <div class="col-left"><span class="tag-pk">PK</span><span class="col-name">Ins_T_ID</span></div>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="col-name">Ins_T_Name</span></div>
+            </li>
+          </ul>
+        </div>
+
+        <!-- Institution -->
+        <div class="table-card card-inst" id="tbl-Institution">
+          <div class="table-header">
+            <span>Institution</span>
+            <span class="table-tag">Core Entity</span>
+          </div>
+          <ul class="columns-list">
+            <li class="column-item col-pk">
+              <div class="col-left"><span class="tag-pk">PK</span><span class="col-name">Ins_ID</span></div>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="col-name">Ins_Name</span></div>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="col-name">Address</span></div>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="col-name">Establishment_Date</span></div>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="tag-fk">FK</span><span class="col-name">Area_ID</span></div>
+              <a class="ref-link" onclick="highlightTable('tbl-Area')">&rarr; Area(Area_ID)</a>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="tag-fk">FK</span><span class="col-name">InstitutionTypeID</span></div>
+              <a class="ref-link" onclick="highlightTable('tbl-Institution_Type')">&rarr; Institution_Type(Ins_T_ID)</a>
+            </li>
+          </ul>
+        </div>
+
+        <!-- Service_Type -->
+        <div class="table-card card-inst" id="tbl-Service_Type">
+          <div class="table-header">
+            <span>Service_Type</span>
+            <span class="table-tag">Catalog</span>
+          </div>
+          <ul class="columns-list">
+            <li class="column-item col-pk">
+              <div class="col-left"><span class="tag-pk">PK</span><span class="col-name">Service_Type_ID</span></div>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="col-name">Service_Name</span></div>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="col-name">Service_Category</span></div>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="col-name">Description</span></div>
+            </li>
+          </ul>
+        </div>
+
+        <!-- Institution_service -->
+        <div class="table-card card-inst" id="tbl-Institution_service">
+          <div class="table-header" style="background:#1D4ED8;">
+            <span>Institution_service</span>
+            <span class="table-tag" style="background:#4338CA;">Associative M:N</span>
+          </div>
+          <ul class="columns-list">
+            <li class="column-item col-pk">
+              <div class="col-left"><span class="tag-pk">PK</span><span class="col-name">Ins_S_ID</span></div>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="tag-fk">FK</span><span class="col-name">Ins_ID</span></div>
+              <a class="ref-link" onclick="highlightTable('tbl-Institution')">&rarr; Institution(Ins_ID)</a>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="tag-fk">FK</span><span class="col-name">ServiceTypeID</span></div>
+              <a class="ref-link" onclick="highlightTable('tbl-Service_Type')">&rarr; Service_Type(Service_Type_ID)</a>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. Academic Tracking -->
+    <div class="module-group">
+      <div class="module-header module-edu">
+        <h2>Academic Tracking Module</h2>
+      </div>
+      <div class="tables-grid">
+        <!-- Student -->
+        <div class="table-card card-edu" id="tbl-Student">
+          <div class="table-header">
+            <span>Student</span>
+            <span class="table-tag">Education</span>
+          </div>
+          <ul class="columns-list">
+            <li class="column-item col-pk">
+              <div class="col-left"><span class="tag-pk">PK</span><span class="col-name">Student_ID</span></div>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="col-name">Student_Code</span></div>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="col-name">Student_Name</span></div>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="tag-fk">FK</span><span class="col-name">Ins_ID</span></div>
+              <a class="ref-link" onclick="highlightTable('tbl-Institution')">&rarr; Institution(Ins_ID)</a>
+            </li>
+          </ul>
+        </div>
+
+        <!-- Academic_Year -->
+        <div class="table-card card-edu" id="tbl-Academic_Year">
+          <div class="table-header">
+            <span>Academic_Year</span>
+            <span class="table-tag">Period</span>
+          </div>
+          <ul class="columns-list">
+            <li class="column-item col-pk">
+              <div class="col-left"><span class="tag-pk">PK</span><span class="col-name">A_Year_ID</span></div>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="col-name">Year_Name</span></div>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="col-name">StartDate</span></div>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="col-name">EndDate</span></div>
+            </li>
+          </ul>
+        </div>
+
+        <!-- Student_Result -->
+        <div class="table-card card-edu" id="tbl-Student_Result">
+          <div class="table-header">
+            <span>Student_Result</span>
+            <span class="table-tag">Performance</span>
+          </div>
+          <ul class="columns-list">
+            <li class="column-item col-pk">
+              <div class="col-left"><span class="tag-pk">PK</span><span class="col-name">S_R_ID</span></div>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="col-name">Total_Score</span></div>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="col-name">ResultStatus</span></div>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="tag-fk">FK</span><span class="col-name">Student_ID</span></div>
+              <a class="ref-link" onclick="highlightTable('tbl-Student')">&rarr; Student(Student_ID)</a>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="tag-fk">FK</span><span class="col-name">Academic_Year_ID</span></div>
+              <a class="ref-link" onclick="highlightTable('tbl-Academic_Year')">&rarr; Academic_Year(A_Year_ID)</a>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. Healthcare & Surgery -->
+    <div class="module-group">
+      <div class="module-header module-health">
+        <h2>Healthcare & Surgery Module</h2>
+      </div>
+      <div class="tables-grid">
+        <!-- Surgery_Type -->
+        <div class="table-card card-health" id="tbl-Surgery_Type">
+          <div class="table-header">
+            <span>Surgery_Type</span>
+            <span class="table-tag">Lookup</span>
+          </div>
+          <ul class="columns-list">
+            <li class="column-item col-pk">
+              <div class="col-left"><span class="tag-pk">PK</span><span class="col-name">SurgeryTypeID</span></div>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="col-name">SurgeryTypeName</span></div>
+            </li>
+          </ul>
+        </div>
+
+        <!-- Surgery_Outcome -->
+        <div class="table-card card-health" id="tbl-Surgery_Outcome">
+          <div class="table-header">
+            <span>Surgery_Outcome</span>
+            <span class="table-tag">Lookup</span>
+          </div>
+          <ul class="columns-list">
+            <li class="column-item col-pk">
+              <div class="col-left"><span class="tag-pk">PK</span><span class="col-name">OutcomeID</span></div>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="col-name">OutcomeName</span></div>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="col-name">Description</span></div>
+            </li>
+          </ul>
+        </div>
+
+        <!-- Surgery -->
+        <div class="table-card card-health" id="tbl-Surgery">
+          <div class="table-header">
+            <span>Surgery</span>
+            <span class="table-tag">Clinical Log</span>
+          </div>
+          <ul class="columns-list">
+            <li class="column-item col-pk">
+              <div class="col-left"><span class="tag-pk">PK</span><span class="col-name">SurgeryID</span></div>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="col-name">SurgeryDate</span></div>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="tag-fk">FK</span><span class="col-name">Ins_S_ID</span></div>
+              <a class="ref-link" onclick="highlightTable('tbl-Institution_service')">&rarr; Institution_service(Ins_S_ID)</a>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="tag-fk">FK</span><span class="col-name">SurgeryTypeID</span></div>
+              <a class="ref-link" onclick="highlightTable('tbl-Surgery_Type')">&rarr; Surgery_Type(SurgeryTypeID)</a>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="tag-fk">FK</span><span class="col-name">OutcomeID</span></div>
+              <a class="ref-link" onclick="highlightTable('tbl-Surgery_Outcome')">&rarr; Surgery_Outcome(OutcomeID)</a>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- 5. Public Safety & Emergency -->
+    <div class="module-group">
+      <div class="module-header module-emerg">
+        <h2>Public Safety & Emergency Module</h2>
+      </div>
+      <div class="tables-grid">
+        <!-- Police_Report -->
+        <div class="table-card card-emerg" id="tbl-Police_Report">
+          <div class="table-header">
+            <span>Police_Report</span>
+            <span class="table-tag">Incident</span>
+          </div>
+          <ul class="columns-list">
+            <li class="column-item col-pk">
+              <div class="col-left"><span class="tag-pk">PK</span><span class="col-name">PoliceReport_ID</span></div>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="col-name">ReportDate</span></div>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="col-name">ReportCategory</span></div>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="col-name">ReportStatus</span></div>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="tag-fk">FK</span><span class="col-name">Ins_S_ID</span></div>
+              <a class="ref-link" onclick="highlightTable('tbl-Institution_service')">&rarr; Institution_service(Ins_S_ID)</a>
+            </li>
+          </ul>
+        </div>
+
+        <!-- Ambulance_Incident -->
+        <div class="table-card card-emerg" id="tbl-Ambulance_Incident">
+          <div class="table-header">
+            <span>Ambulance_Incident</span>
+            <span class="table-tag">Emergency</span>
+          </div>
+          <ul class="columns-list">
+            <li class="column-item col-pk">
+              <div class="col-left"><span class="tag-pk">PK</span><span class="col-name">Incident_ID</span></div>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="col-name">IncidentDate</span></div>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="col-name">IncidentType</span></div>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="col-name">ResponseTime_Minutes</span></div>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="col-name">IncidentStatus</span></div>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="tag-fk">FK</span><span class="col-name">Ins_S_ID</span></div>
+              <a class="ref-link" onclick="highlightTable('tbl-Institution_service')">&rarr; Institution_service(Ins_S_ID)</a>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- 6. Performance Benchmarking -->
+    <div class="module-group">
+      <div class="module-header module-perf">
+        <h2>Performance Benchmarking Module</h2>
+      </div>
+      <div class="tables-grid">
+        <!-- Performance_Metric -->
+        <div class="table-card card-perf" id="tbl-Performance_Metric">
+          <div class="table-header">
+            <span>Performance_Metric</span>
+            <span class="table-tag">KPI</span>
+          </div>
+          <ul class="columns-list">
+            <li class="column-item col-pk">
+              <div class="col-left"><span class="tag-pk">PK</span><span class="col-name">Metric_ID</span></div>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="col-name">Metric_Name</span></div>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="col-name">Performance</span></div>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="col-name">UnitOfMeasure</span></div>
+            </li>
+          </ul>
+        </div>
+
+        <!-- Reporting_Period -->
+        <div class="table-card card-perf" id="tbl-Reporting_Period">
+          <div class="table-header">
+            <span>Reporting_Period</span>
+            <span class="table-tag">Temporal</span>
+          </div>
+          <ul class="columns-list">
+            <li class="column-item col-pk">
+              <div class="col-left"><span class="tag-pk">PK</span><span class="col-name">Period_ID</span></div>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="col-name">Period_Name</span></div>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="col-name">Start_Date</span></div>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="col-name">End_Date</span></div>
+            </li>
+          </ul>
+        </div>
+
+        <!-- Statistical_Record -->
+        <div class="table-card card-perf" id="tbl-Statistical_Record">
+          <div class="table-header">
+            <span>Statistical_Record</span>
+            <span class="table-tag">Fact Table</span>
+          </div>
+          <ul class="columns-list">
+            <li class="column-item col-pk">
+              <div class="col-left"><span class="tag-pk">PK</span><span class="col-name">Record_ID</span></div>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="col-name">Metric_Value</span></div>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="tag-fk">FK</span><span class="col-name">Ins_S_ID</span></div>
+              <a class="ref-link" onclick="highlightTable('tbl-Institution_service')">&rarr; Institution_service(Ins_S_ID)</a>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="tag-fk">FK</span><span class="col-name">Metric_ID</span></div>
+              <a class="ref-link" onclick="highlightTable('tbl-Performance_Metric')">&rarr; Performance_Metric(Metric_ID)</a>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="tag-fk">FK</span><span class="col-name">Period_id</span></div>
+              <a class="ref-link" onclick="highlightTable('tbl-Reporting_Period')">&rarr; Reporting_Period(Period_ID)</a>
+            </li>
+          </ul>
+        </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- PANE 3: NORMALIZATION (LAB 6)                             -->
+    <!-- ========================================================= -->
+    <div id="pane-norm" class="pane-section">
+      <div class="panel-box">
+        <div class="panel-head">
+          <h2>
+            <span class="badge-pill badge-green">Phase 3</span>
+            Database Normalization (0NF &rarr; 1NF &rarr; 2NF &rarr; 3NF &rarr; 4NF)
+          </h2>
+          <div class="panel-actions">
+            <a href="GovBalance_Normalization_PlainWhite.drawio" download class="btn btn-secondary">Download White .drawio</a>
+            <a href="GovBalance_Normalization.drawio" download class="btn btn-primary">Download Color .drawio</a>
+            <a href="GovBalance_Normalization.drawio.html" target="_blank" class="btn btn-emerald">Open Draw.io Viewer</a>
+          </div>
+        </div>
+
+        <p style="color:var(--text-muted); margin-bottom: 20px;">
+          Applied strictly according to **Database 1 - LAB 6 (Eng. Monica ElKess)**.
+          Starting from flat unnormalized forms (0NF), repeating groups were removed in 1NF,
+          partial dependencies eliminated in 2NF, transitive dependencies resolved in 3NF, and multi-valued facts isolated in 4NF.
+        </p>
+
+        <!-- Slide 5 Master Transformation Matrix -->
+        <h3 style="color:#38BDF8; margin-bottom:12px;">Lab 6 Slide 5 Master Transformation Matrix (Matching Draw.io Complete Form):</h3>
+        <p style="color:var(--text-muted); font-size:0.88rem; margin-bottom:16px;">
+          The table below reflects all 6 domain streams and 18 tables from <code>GovBalance_Normalization_PlainWhite.drawio</code>.
+          All column names are written in full without any abbreviations.
+        </p>
+        <div class="norm-table-wrapper">
+          <table class="slide5-matrix">
+            <thead>
+              <tr>
+                <th style="width:20%;">0 NF (Unnormalized Form)</th>
+                <th style="width:20%;">1st NF (Remove Repeating Groups)</th>
+                <th style="width:20%;">2nd NF (Remove Partial Dep.)</th>
+                <th style="width:20%;">3rd NF (Remove Transitive Dep.)</th>
+                <th style="width:20%;">4 NF (Remove Multi-Valued)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <!-- STREAM 1: Demographics & Geography -->
+              <tr>
+                <td>
+                  <div class="norm-box">
+                    <div class="norm-title">Gov_Demographics_Master</div>
+                    <div><span class="tag-pk">PK</span> <u><strong>G_id</strong></u></div>
+                    <div>G_Name</div>
+                    <div style="color:#94A3B8; margin-top:4px;"><strong>Populations</strong> { Population_Year, Population_Count }</div>
+                    <div style="color:#94A3B8;"><strong>Areas</strong> { Area_ID, A_Name }</div>
+                  </div>
+                </td>
+                <td>
+                  <div class="norm-box">
+                    <div class="norm-title">Governorate</div>
+                    <div><span class="tag-pk">PK</span> <u><strong>G_id</strong></u></div>
+                    <div>G_Name</div>
+                    <div style="color:#94A3B8; margin-top:4px;"><strong>Populations</strong> { Population_Year, Population_Count }</div>
+                  </div>
+                  <div class="norm-box">
+                    <div class="norm-title">Area</div>
+                    <div><span class="tag-pk">PK</span> <u><strong>Area_ID</strong></u></div>
+                    <div>A_Name</div>
+                    <div><span class="tag-fk">FK</span> G_id</div>
+                  </div>
+                </td>
+                <td>
+                  <div style="margin-bottom:12px;">
+                    <span class="pass-badge">Pass</span>
+                    <div style="font-size:0.75rem; color:var(--text-muted); margin-top:4px;">(Single PK: G_id. Pass)</div>
+                  </div>
+                  <div>
+                    <span class="pass-badge">Pass</span>
+                    <div style="font-size:0.75rem; color:var(--text-muted); margin-top:4px;">(Single PK: Area_ID. Pass)</div>
+                  </div>
+                </td>
+                <td>
+                  <div style="margin-bottom:12px;">
+                    <span class="pass-badge">Pass</span>
+                    <div style="font-size:0.75rem; color:var(--text-muted); margin-top:4px;">(G_Name depends only on G_id. Pass)</div>
+                  </div>
+                  <div class="norm-box">
+                    <div class="norm-title">Area (Final)</div>
+                    <div><span class="tag-pk">PK</span> <u><strong>Area_ID</strong></u></div>
+                    <div>A_Name</div>
+                    <div><span class="tag-fk">FK</span> G_id</div>
+                  </div>
+                </td>
+                <td>
+                  <div class="norm-box">
+                    <div class="norm-title">Governorate (Final)</div>
+                    <div><span class="tag-pk">PK</span> <u><strong>G_id</strong></u></div>
+                    <div>G_Name</div>
+                  </div>
+                  <div class="norm-box">
+                    <div class="norm-title">Governorate_Population</div>
+                    <div><span style="color:#F59E0B; font-weight:bold;">&#125; PK:</span> <span class="tag-fk">G_id (FK)</span>, <u><strong>Population_Year</strong></u></div>
+                    <div>Population_Count</div>
+                  </div>
+                  <div>
+                    <span class="pass-badge">Pass</span>
+                    <div style="font-size:0.75rem; color:var(--text-muted); margin-top:4px;">(Area already in 4NF. Pass)</div>
+                  </div>
+                </td>
+              </tr>
+
+              <!-- STREAM 2: Institutions & Public Services Registry -->
+              <tr>
+                <td>
+                  <div class="norm-box">
+                    <div class="norm-title">Institution_Services_Master</div>
+                    <div><span class="tag-pk">PK</span> <u><strong>Ins_ID</strong></u></div>
+                    <div>Ins_Name</div>
+                    <div>Address</div>
+                    <div>Establishment_Date</div>
+                    <div>Area_ID, A_Name, G_id</div>
+                    <div>Ins_T_ID, Ins_T_Name</div>
+                    <div style="color:#94A3B8; margin-top:4px;"><strong>Services</strong> { Service_Type_ID, Service_Name, Service_Category, Description }</div>
+                  </div>
+                </td>
+                <td>
+                  <div class="norm-box">
+                    <div class="norm-title">Institution_Register</div>
+                    <div><span class="tag-pk">PK</span> <u><strong>Ins_ID</strong></u></div>
+                    <div>Ins_Name</div>
+                    <div>Address</div>
+                    <div>Establishment_Date</div>
+                    <div><span class="tag-fk">FK</span> Area_ID</div>
+                    <div>Ins_T_ID, Ins_T_Name</div>
+                  </div>
+                  <div class="norm-box">
+                    <div class="norm-title">Inst_Services_Catalog</div>
+                    <div><span style="color:#F59E0B; font-weight:bold;">&#125; PK:</span> <span class="tag-fk">Ins_ID (FK)</span>, <u><strong>Service_Type_ID</strong></u></div>
+                    <div>Service_Name</div>
+                    <div>Service_Category</div>
+                    <div>Description</div>
+                  </div>
+                </td>
+                <td>
+                  <div style="margin-bottom:12px;">
+                    <span class="pass-badge">Pass</span>
+                    <div style="font-size:0.75rem; color:var(--text-muted); margin-top:4px;">(Single PK: Ins_ID. Pass)</div>
+                  </div>
+                  <div class="norm-box">
+                    <div class="norm-title">Institution_service</div>
+                    <div><span class="tag-pk">PK</span> <u><strong>Ins_S_ID</strong></u></div>
+                    <div><span class="tag-fk">FK</span> Ins_ID</div>
+                    <div><span class="tag-fk">FK</span> Service_Type_ID</div>
+                  </div>
+                  <div class="norm-box">
+                    <div class="norm-title">Service_Type</div>
+                    <div><span class="tag-pk">PK</span> <u><strong>Service_Type_ID</strong></u></div>
+                    <div>Service_Name</div>
+                    <div>Service_Category</div>
+                    <div>Description</div>
+                  </div>
+                </td>
+                <td>
+                  <div class="norm-box">
+                    <div class="norm-title">Institution (Final)</div>
+                    <div><span class="tag-pk">PK</span> <u><strong>Ins_ID</strong></u></div>
+                    <div>Ins_Name</div>
+                    <div>Address</div>
+                    <div>Establishment_Date</div>
+                    <div><span class="tag-fk">FK</span> Area_ID</div>
+                    <div><span class="tag-fk">FK</span> InstitutionTypeID</div>
+                  </div>
+                  <div class="norm-box">
+                    <div class="norm-title">Institution_Type (Final)</div>
+                    <div><span class="tag-pk">PK</span> <u><strong>Ins_T_ID</strong></u></div>
+                    <div>Ins_T_Name</div>
+                  </div>
+                  <div style="margin-bottom:6px;">
+                    <span class="pass-badge">Pass</span>
+                    <div style="font-size:0.75rem; color:var(--text-muted); margin-top:2px;">(Institution_service in 3NF. Pass)</div>
+                  </div>
+                  <div>
+                    <span class="pass-badge">Pass</span>
+                    <div style="font-size:0.75rem; color:var(--text-muted); margin-top:2px;">(Service_Type in 3NF. Pass)</div>
+                  </div>
+                </td>
+                <td>
+                  <span class="pass-badge">Pass</span>
+                  <div style="font-size:0.75rem; color:var(--text-muted); margin-top:4px;">(All Institutional tables in 4NF. Pass)</div>
+                </td>
+              </tr>
+
+              <!-- STREAM 3: Healthcare Operations & Clinical Surgeries -->
+              <tr>
+                <td>
+                  <div class="norm-box">
+                    <div class="norm-title">Hospital_Surgery_Log</div>
+                    <div><span class="tag-pk">PK</span> <u><strong>SurgeryID</strong></u></div>
+                    <div>SurgeryDate</div>
+                    <div>Ins_S_ID</div>
+                    <div>SurgeryTypeID, SurgeryTypeName</div>
+                    <div>OutcomeID, OutcomeName, Description</div>
+                  </div>
+                </td>
+                <td>
+                  <div class="norm-box">
+                    <div class="norm-title">Surgery_Record</div>
+                    <div><span class="tag-pk">PK</span> <u><strong>SurgeryID</strong></u></div>
+                    <div>SurgeryDate</div>
+                    <div><span class="tag-fk">FK</span> Ins_S_ID</div>
+                    <div>SurgeryTypeID, SurgeryTypeName</div>
+                    <div>OutcomeID, OutcomeName, Description</div>
+                  </div>
+                </td>
+                <td>
+                  <span class="pass-badge">Pass</span>
+                  <div style="font-size:0.75rem; color:var(--text-muted); margin-top:4px;">(Single PK: SurgeryID. Pass)</div>
+                </td>
+                <td>
+                  <div class="norm-box">
+                    <div class="norm-title">Surgery (Final)</div>
+                    <div><span class="tag-pk">PK</span> <u><strong>SurgeryID</strong></u></div>
+                    <div>SurgeryDate</div>
+                    <div><span class="tag-fk">FK</span> Ins_S_ID</div>
+                    <div><span class="tag-fk">FK</span> SurgeryTypeID</div>
+                    <div><span class="tag-fk">FK</span> OutcomeID</div>
+                  </div>
+                  <div class="norm-box">
+                    <div class="norm-title">Surgery_Type (Final)</div>
+                    <div><span class="tag-pk">PK</span> <u><strong>SurgeryTypeID</strong></u></div>
+                    <div>SurgeryTypeName</div>
+                  </div>
+                  <div class="norm-box">
+                    <div class="norm-title">Surgery_Outcome (Final)</div>
+                    <div><span class="tag-pk">PK</span> <u><strong>OutcomeID</strong></u></div>
+                    <div>OutcomeName</div>
+                    <div>Description</div>
+                  </div>
+                </td>
+                <td>
+                  <span class="pass-badge">Pass</span>
+                  <div style="font-size:0.75rem; color:var(--text-muted); margin-top:4px;">(Surgery records in 4NF. Pass)</div>
+                </td>
+              </tr>
+
+              <!-- STREAM 4: Education Subsystem & Academic Performance -->
+              <tr>
+                <td>
+                  <div class="norm-box">
+                    <div class="norm-title">School_Student_Results_Log</div>
+                    <div><span class="tag-pk">PK</span> <u><strong>Student_ID</strong></u></div>
+                    <div>Student_Code</div>
+                    <div>Student_Name</div>
+                    <div>Ins_ID</div>
+                    <div style="color:#94A3B8; margin-top:4px;"><strong>Results</strong> { Academic_Year_ID, Year_Name, StartDate, EndDate, Total_Score, ResultStatus }</div>
+                  </div>
+                </td>
+                <td>
+                  <div class="norm-box">
+                    <div class="norm-title">Student</div>
+                    <div><span class="tag-pk">PK</span> <u><strong>Student_ID</strong></u></div>
+                    <div>Student_Code</div>
+                    <div>Student_Name</div>
+                    <div><span class="tag-fk">FK</span> Ins_ID</div>
+                  </div>
+                  <div class="norm-box">
+                    <div class="norm-title">Student_Academic_Register</div>
+                    <div><span style="color:#F59E0B; font-weight:bold;">&#125; PK:</span> <span class="tag-fk">Student_ID (FK)</span>, <u><strong>Academic_Year_ID</strong></u></div>
+                    <div>Year_Name, StartDate, EndDate</div>
+                    <div>Total_Score, ResultStatus</div>
+                  </div>
+                </td>
+                <td>
+                  <div style="margin-bottom:12px;">
+                    <span class="pass-badge">Pass</span>
+                    <div style="font-size:0.75rem; color:var(--text-muted); margin-top:4px;">(Single PK: Student_ID. Pass)</div>
+                  </div>
+                  <div class="norm-box">
+                    <div class="norm-title">Academic_Year</div>
+                    <div><span class="tag-pk">PK</span> <u><strong>A_Year_ID</strong></u></div>
+                    <div>Year_Name</div>
+                    <div>StartDate</div>
+                    <div>EndDate</div>
+                  </div>
+                  <div class="norm-box">
+                    <div class="norm-title">Student_Result</div>
+                    <div><span class="tag-pk">PK</span> <u><strong>S_R_ID</strong></u></div>
+                    <div><span class="tag-fk">FK</span> Student_ID</div>
+                    <div><span class="tag-fk">FK</span> Academic_Year_ID</div>
+                    <div>Total_Score</div>
+                    <div>ResultStatus</div>
+                  </div>
+                </td>
+                <td>
+                  <span class="pass-badge">Pass</span>
+                  <div style="font-size:0.75rem; color:var(--text-muted); margin-top:4px;">(Scores depend on Student + Year. Pass)</div>
+                </td>
+                <td>
+                  <span class="pass-badge">Pass</span>
+                  <div style="font-size:0.75rem; color:var(--text-muted); margin-top:4px;">(Education tables in 4NF. Pass)</div>
+                </td>
+              </tr>
+
+              <!-- STREAM 5: Emergency Dispatch & Public Safety -->
+              <tr>
+                <td>
+                  <div class="norm-box">
+                    <div class="norm-title">Emergency_Dispatch_Master</div>
+                    <div><span class="tag-pk">PK</span> <u><strong>Ins_S_ID</strong></u></div>
+                    <div style="color:#94A3B8; margin-top:4px;"><strong>Incidents</strong> { Incident_ID, IncidentDate, IncidentType, ResponseTime_Minutes, IncidentStatus }</div>
+                    <div style="color:#94A3B8;"><strong>Reports</strong> { PoliceReport_ID, ReportDate, ReportCategory, ReportStatus }</div>
+                  </div>
+                </td>
+                <td>
+                  <div class="norm-box">
+                    <div class="norm-title">Police_Report</div>
+                    <div><span class="tag-pk">PK</span> <u><strong>PoliceReport_ID</strong></u></div>
+                    <div>ReportDate</div>
+                    <div>ReportCategory</div>
+                    <div>ReportStatus</div>
+                    <div><span class="tag-fk">FK</span> Ins_S_ID</div>
+                  </div>
+                  <div class="norm-box">
+                    <div class="norm-title">Ambulance_Incident</div>
+                    <div><span class="tag-pk">PK</span> <u><strong>Incident_ID</strong></u></div>
+                    <div>IncidentDate</div>
+                    <div>IncidentType</div>
+                    <div>ResponseTime_Minutes</div>
+                    <div>IncidentStatus</div>
+                    <div><span class="tag-fk">FK</span> Ins_S_ID</div>
+                  </div>
+                </td>
+                <td>
+                  <span class="pass-badge">Pass</span>
+                  <div style="font-size:0.75rem; color:var(--text-muted); margin-top:4px;">(Single PKs on incident logs. Pass)</div>
+                </td>
+                <td>
+                  <span class="pass-badge">Pass</span>
+                  <div style="font-size:0.75rem; color:var(--text-muted); margin-top:4px;">(No transitive dependencies. Pass)</div>
+                </td>
+                <td>
+                  <span class="pass-badge">Pass</span>
+                  <div style="font-size:0.75rem; color:var(--text-muted); margin-top:4px;">(Emergency event streams in 4NF. Pass)</div>
+                </td>
+              </tr>
+
+              <!-- STREAM 6: Macro KPIs & Statistical Analytics -->
+              <tr>
+                <td>
+                  <div class="norm-box">
+                    <div class="norm-title">Macro_KPI_Log_Master</div>
+                    <div><span class="tag-pk">PK</span> <u><strong>Ins_S_ID</strong></u></div>
+                    <div style="color:#94A3B8; margin-top:4px;"><strong>Facts</strong> { Metric_ID, Metric_Name, Performance, UnitOfMeasure, Period_ID, Period_Name, Start_Date, End_Date, Metric_Value }</div>
+                  </div>
+                </td>
+                <td>
+                  <div class="norm-box">
+                    <div class="norm-title">Performance_Record_Log</div>
+                    <div><span style="color:#F59E0B; font-weight:bold;">&#125; PK:</span> <span class="tag-fk">Ins_S_ID (FK)</span>, <u><strong>Metric_ID</strong></u>, <u><strong>Period_ID</strong></u></div>
+                    <div>Metric_Name</div>
+                    <div>Performance</div>
+                    <div>UnitOfMeasure</div>
+                    <div>Period_Name</div>
+                    <div>Start_Date</div>
+                    <div>End_Date</div>
+                    <div>Metric_Value</div>
+                  </div>
+                </td>
+                <td>
+                  <div class="norm-box">
+                    <div class="norm-title">Performance_Metric</div>
+                    <div><span class="tag-pk">PK</span> <u><strong>Metric_ID</strong></u></div>
+                    <div>Metric_Name</div>
+                    <div>Performance</div>
+                    <div>UnitOfMeasure</div>
+                  </div>
+                  <div class="norm-box">
+                    <div class="norm-title">Reporting_Period</div>
+                    <div><span class="tag-pk">PK</span> <u><strong>Period_ID</strong></u></div>
+                    <div>Period_Name</div>
+                    <div>Start_Date</div>
+                    <div>End_Date</div>
+                  </div>
+                  <div class="norm-box">
+                    <div class="norm-title">Statistical_Record</div>
+                    <div><span class="tag-pk">PK</span> <u><strong>Record_ID</strong></u></div>
+                    <div><span class="tag-fk">FK</span> Ins_S_ID</div>
+                    <div><span class="tag-fk">FK</span> Metric_ID</div>
+                    <div><span class="tag-fk">FK</span> Period_id</div>
+                    <div>Metric_Value</div>
+                  </div>
+                </td>
+                <td>
+                  <span class="pass-badge">Pass</span>
+                  <div style="font-size:0.75rem; color:var(--text-muted); margin-top:4px;">(Metric_Value depends on dimensions triplet. Pass)</div>
+                </td>
+                <td>
+                  <span class="pass-badge">Pass</span>
+                  <div style="font-size:0.75rem; color:var(--text-muted); margin-top:4px;">(Fact-Dimension schema in 4NF. Pass)</div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Master Normalization Summary & Lab 6 Rules -->
+        <div style="margin-top:20px; background:#0B1120; border:1px solid #1E293B; border-radius:12px; padding:20px;">
+          <h4 style="color:#10B981; margin-bottom:10px; font-size:1rem; display:flex; align-items:center; gap:8px;">
+            <span>&#10003;</span> GovBalance Normalization Summary &amp; Outcome (Matching Draw.io Lab 6 Format):
+          </h4>
+          <ul style="color:#CBD5E1; font-size:0.88rem; line-height:1.8; margin-left:20px;">
+            <li><strong>1NF:</strong> All repeating groups removed into separate tables; atomic domain values enforced across all entities.</li>
+            <li><strong>2NF:</strong> Tables with single PK automatically passed (Pass); composite keys decomposed to remove partial functional dependencies.</li>
+            <li><strong>3NF:</strong> All transitive dependencies removed (<code>Area &rarr; Governorate</code>, <code>Institution &rarr; Institution_Type</code>, <code>Surgery &rarr; Surgery_Type / Surgery_Outcome</code>).</li>
+            <li><strong>4NF:</strong> Independent multi-valued census facts isolated into <code>Governorate_Population</code>.</li>
+            <li><strong>Final Result:</strong> 18 fully-normalized tables in 3NF and 4NF, eliminating insertion, deletion, and update anomalies.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- PANE 4: SQL WORKSPACE & ANALYTICS                         -->
+    <!-- ========================================================= -->
+    <div id="pane-sql" class="pane-section">
+      <div class="panel-box">
+        <div class="panel-head">
+          <h2>
+            <span class="badge-pill badge-blue">Phase 4</span>
+            SQL Code & Live Analytics Playground
+          </h2>
+          <div class="panel-actions">
+            <button onclick="copyActiveSql()" class="btn btn-emerald" id="copyBtn">
+              <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path></svg>
+              Copy Active SQL
+            </button>
+            <a href="GovBalance.sql" download class="btn btn-primary">
+              <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+              Download GovBalance.sql
+            </a>
+          </div>
+        </div>
+
+        <p style="color:var(--text-muted); margin-bottom: 20px;">
+          Production-grade, clean SQL script creating the GovBalance database with all 18 tables, primary keys,
+          cascading foreign keys, check constraints, mock data, and 5 analytical queries matching project presentation benchmarks.
+        </p>
+
+        <!-- IDE Terminal Container -->
+        <div class="ide-terminal">
+          <div class="ide-header">
+            <div class="mac-dots">
+              <div class="mac-dot dot-red"></div>
+              <div class="mac-dot dot-yellow"></div>
+              <div class="mac-dot dot-green"></div>
+            </div>
+            <span style="color:var(--text-muted); font-size:0.8rem; font-family:monospace;">govbalance_schema.sql — MySQL 8.0 / PostgreSQL</span>
+            <span class="badge-pill badge-green">UTF-8 Ready</span>
+          </div>
+
+          <div class="sql-subtabs">
+            <button class="sql-tab-btn active" onclick="switchSqlTab('ddl', this)">1. DDL: Table Schemas (18 Tables)</button>
+            <button class="sql-tab-btn" onclick="switchSqlTab('dml', this)">2. DML: Sample Data (Mock Testing)</button>
+            <button class="sql-tab-btn" onclick="switchSqlTab('analytics', this)">3. Analytics: 5 KPI Queries</button>
+            <button class="sql-tab-btn" onclick="switchSqlTab('full', this)">4. Full Script (.sql)</button>
+          </div>
+
+          <div id="code-ddl" class="code-view-box">
+            <pre class="sql-code-block"><code>-- ============================================================================
+-- Project: GovBalance Database System
+-- Course:  Database 1 (ACU Software Engineering Department)
+-- Team:    Yousef Mohamed, Philopateer Waheed, Kerolos Nady, Shrouk Khalaf, Noran Ahmed
+-- Supervised by: Dr. Ahmed Abd ElNaser &amp; Eng. Monica ElKess
+-- Schema:  18 Fully-Normalized Tables (3NF &amp; 4NF)
+-- Compatible with: MySQL 8.0+, PostgreSQL, MS SQL Server
+-- ============================================================================
+
+DROP DATABASE IF EXISTS GovBalance;
+CREATE DATABASE GovBalance;
+USE GovBalance;
+
+-- ============================================================================
+-- 1. GEOGRAPHIC &amp; ADMINISTRATIVE SUBSYSTEM
+-- ============================================================================
+
+-- Table 1: Governorate
+CREATE TABLE Governorate (
+    G_id INT PRIMARY KEY,
+    G_Name VARCHAR(100) NOT NULL UNIQUE
+);
+
+-- Table 2: Governorate_Population (Weak Entity / Temporal Census Fact)
+CREATE TABLE Governorate_Population (
+    G_id INT NOT NULL,
+    Population_Year INT NOT NULL,
+    Population_Count INT NOT NULL CHECK (Population_Count &gt;= 0),
+    PRIMARY KEY (G_id, Population_Year),
+    FOREIGN KEY (G_id) REFERENCES Governorate(G_id) ON DELETE CASCADE ON UPDATE CASCADE
+);
+
+-- Table 3: Area
+CREATE TABLE Area (
+    Area_ID INT PRIMARY KEY,
+    A_Name VARCHAR(100) NOT NULL,
+    G_id INT NOT NULL,
+    FOREIGN KEY (G_id) REFERENCES Governorate(G_id) ON DELETE CASCADE ON UPDATE CASCADE
+);
+
+-- ============================================================================
+-- 2. INSTITUTIONS &amp; SERVICES REGISTRY
+-- ============================================================================
+
+-- Table 4: Institution_Type (Lookup)
+CREATE TABLE Institution_Type (
+    Ins_T_ID INT PRIMARY KEY,
+    Ins_T_Name VARCHAR(100) NOT NULL UNIQUE
+);
+
+-- Table 5: Institution (Core Registry)
+CREATE TABLE Institution (
+    Ins_ID INT PRIMARY KEY,
+    Ins_Name VARCHAR(150) NOT NULL,
+    Address VARCHAR(255) NOT NULL,
+    Establishment_Date DATE NOT NULL,
+    Area_ID INT NOT NULL,
+    InstitutionTypeID INT NOT NULL,
+    FOREIGN KEY (Area_ID) REFERENCES Area(Area_ID) ON DELETE RESTRICT ON UPDATE CASCADE,
+    FOREIGN KEY (InstitutionTypeID) REFERENCES Institution_Type(Ins_T_ID) ON DELETE RESTRICT ON UPDATE CASCADE
+);
+
+-- Table 6: Service_Type (Service Catalog)
+CREATE TABLE Service_Type (
+    Service_Type_ID INT PRIMARY KEY,
+    Service_Name VARCHAR(100) NOT NULL,
+    Service_Category VARCHAR(50) NOT NULL,
+    Description TEXT
+);
+
+-- Table 7: Institution_service (Associative Table for M:N Relationship)
+CREATE TABLE Institution_service (
+    Ins_S_ID INT PRIMARY KEY,
+    Ins_ID INT NOT NULL,
+    ServiceTypeID INT NOT NULL,
+    UNIQUE (Ins_ID, ServiceTypeID),
+    FOREIGN KEY (Ins_ID) REFERENCES Institution(Ins_ID) ON DELETE CASCADE ON UPDATE CASCADE,
+    FOREIGN KEY (ServiceTypeID) REFERENCES Service_Type(Service_Type_ID) ON DELETE RESTRICT ON UPDATE CASCADE
+);
+
+-- ============================================================================
+-- 3. EDUCATION SUBSYSTEM
+-- ============================================================================
+
+-- Table 8: Student
+CREATE TABLE Student (
+    Student_ID INT PRIMARY KEY,
+    Student_Code VARCHAR(50) NOT NULL UNIQUE,
+    Student_Name VARCHAR(150) NOT NULL,
+    Ins_ID INT NOT NULL,
+    FOREIGN KEY (Ins_ID) REFERENCES Institution(Ins_ID) ON DELETE CASCADE ON UPDATE CASCADE
+);
+
+-- Table 9: Academic_Year (Calendar Period)
+CREATE TABLE Academic_Year (
+    A_Year_ID INT PRIMARY KEY,
+    Year_Name VARCHAR(50) NOT NULL UNIQUE,
+    StartDate DATE NOT NULL,
+    EndDate DATE NOT NULL,
+    CHECK (EndDate &gt; StartDate)
+);
+
+-- Table 10: Student_Result (Academic Performance Fact Table)
+CREATE TABLE Student_Result (
+    S_R_ID INT PRIMARY KEY,
+    Total_Score DECIMAL(5,2) NOT NULL CHECK (Total_Score BETWEEN 0 AND 100),
+    ResultStatus VARCHAR(20) NOT NULL CHECK (ResultStatus IN (&#x27;Pass&#x27;, &#x27;Fail&#x27;)),
+    Student_ID INT NOT NULL,
+    Academic_Year_ID INT NOT NULL,
+    UNIQUE (Student_ID, Academic_Year_ID),
+    FOREIGN KEY (Student_ID) REFERENCES Student(Student_ID) ON DELETE CASCADE ON UPDATE CASCADE,
+    FOREIGN KEY (Academic_Year_ID) REFERENCES Academic_Year(A_Year_ID) ON DELETE RESTRICT ON UPDATE CASCADE
+);
+
+-- ============================================================================
+-- 4. HEALTHCARE &amp; CLINICAL OPERATIONS SUBSYSTEM
+-- ============================================================================
+
+-- Table 11: Surgery_Type (Lookup)
+CREATE TABLE Surgery_Type (
+    SurgeryTypeID INT PRIMARY KEY,
+    SurgeryTypeName VARCHAR(100) NOT NULL UNIQUE
+);
+
+-- Table 12: Surgery_Outcome (Lookup)
+CREATE TABLE Surgery_Outcome (
+    OutcomeID INT PRIMARY KEY,
+    OutcomeName VARCHAR(50) NOT NULL UNIQUE,
+    Description VARCHAR(255)
+);
+
+-- Table 13: Surgery (Clinical Log Table)
+CREATE TABLE Surgery (
+    SurgeryID INT PRIMARY KEY,
+    SurgeryDate DATE NOT NULL,
+    Ins_S_ID INT NOT NULL,
+    SurgeryTypeID INT NOT NULL,
+    OutcomeID INT NOT NULL,
+    FOREIGN KEY (Ins_S_ID) REFERENCES Institution_service(Ins_S_ID) ON DELETE RESTRICT ON UPDATE CASCADE,
+    FOREIGN KEY (SurgeryTypeID) REFERENCES Surgery_Type(SurgeryTypeID) ON DELETE RESTRICT ON UPDATE CASCADE,
+    FOREIGN KEY (OutcomeID) REFERENCES Surgery_Outcome(OutcomeID) ON DELETE RESTRICT ON UPDATE CASCADE
+);
+
+-- ============================================================================
+-- 5. PUBLIC SAFETY &amp; EMERGENCY OPERATIONS SUBSYSTEM
+-- ============================================================================
+
+-- Table 14: Police_Report (Incident Log)
+CREATE TABLE Police_Report (
+    PoliceReport_ID INT PRIMARY KEY,
+    ReportDate DATE NOT NULL,
+    ReportCategory VARCHAR(100) NOT NULL,
+    ReportStatus VARCHAR(50) NOT NULL CHECK (ReportStatus IN (&#x27;Resolved&#x27;, &#x27;Under Investigation&#x27;, &#x27;Closed&#x27;)),
+    Ins_S_ID INT NOT NULL,
+    FOREIGN KEY (Ins_S_ID) REFERENCES Institution_service(Ins_S_ID) ON DELETE RESTRICT ON UPDATE CASCADE
+);
+
+-- Table 15: Ambulance_Incident (Emergency Dispatch Log)
+CREATE TABLE Ambulance_Incident (
+    Incident_ID INT PRIMARY KEY,
+    IncidentDate DATE NOT NULL,
+    IncidentType VARCHAR(100) NOT NULL,
+    ResponseTime_Minutes DECIMAL(5,2) NOT NULL CHECK (ResponseTime_Minutes &gt;= 0),
+    IncidentStatus VARCHAR(50) NOT NULL CHECK (IncidentStatus IN (&#x27;Completed&#x27;, &#x27;Transferred&#x27;, &#x27;Cancelled&#x27;)),
+    Ins_S_ID INT NOT NULL,
+    FOREIGN KEY (Ins_S_ID) REFERENCES Institution_service(Ins_S_ID) ON DELETE RESTRICT ON UPDATE CASCADE
+);
+
+-- ============================================================================
+-- 6. PERFORMANCE METRICS &amp; STATISTICAL ANALYTICS
+-- ============================================================================
+
+-- Table 16: Performance_Metric (KPI Catalog)
+CREATE TABLE Performance_Metric (
+    Metric_ID INT PRIMARY KEY,
+    Metric_Name VARCHAR(100) NOT NULL UNIQUE,
+    Performance VARCHAR(100),
+    UnitOfMeasure VARCHAR(50) NOT NULL
+);
+
+-- Table 17: Reporting_Period (Temporal Dimension)
+CREATE TABLE Reporting_Period (
+    Period_ID INT PRIMARY KEY,
+    Period_Name VARCHAR(100) NOT NULL,
+    Start_Date DATE NOT NULL,
+    End_Date DATE NOT NULL,
+    CHECK (End_Date &gt;= Start_Date)
+);
+
+-- Table 18: Statistical_Record (Macro Analytical Fact Table)
+CREATE TABLE Statistical_Record (
+    Record_ID INT PRIMARY KEY,
+    Metric_Value DECIMAL(12,2) NOT NULL,
+    Ins_S_ID INT NOT NULL,
+    Metric_ID INT NOT NULL,
+    Period_id INT NOT NULL,
+    UNIQUE (Ins_S_ID, Metric_ID, Period_id),
+    FOREIGN KEY (Ins_S_ID) REFERENCES Institution_service(Ins_S_ID) ON DELETE CASCADE ON UPDATE CASCADE,
+    FOREIGN KEY (Metric_ID) REFERENCES Performance_Metric(Metric_ID) ON DELETE RESTRICT ON UPDATE CASCADE,
+    FOREIGN KEY (Period_id) REFERENCES Reporting_Period(Period_ID) ON DELETE RESTRICT ON UPDATE CASCADE
+);</code></pre>
+          </div>
+          <div id="code-dml" class="code-view-box" style="display:none;">
+            <pre class="sql-code-block"><code>(FOR TESTING &amp; DEMO)
+-- ============================================================================
+
+-- Governorates
+INSERT INTO Governorate (G_id, G_Name) VALUES
+(1, &#x27;Cairo&#x27;),
+(2, &#x27;Giza&#x27;),
+(3, &#x27;Alexandria&#x27;);
+
+-- Governorate Population
+INSERT INTO Governorate_Population (G_id, Population_Year, Population_Count) VALUES
+(1, 2024, 10200000),
+(1, 2025, 10450000),
+(2, 2024, 9100000),
+(2, 2025, 9300000),
+(3, 2024, 5300000),
+(3, 2025, 5450000);
+
+-- Areas
+INSERT INTO Area (Area_ID, A_Name, G_id) VALUES
+(101, &#x27;Nasr City&#x27;, 1),
+(102, &#x27;Maadi&#x27;, 1),
+(103, &#x27;Dokki&#x27;, 2),
+(104, &#x27;6th of October&#x27;, 2),
+(105, &#x27;Sidi Gaber&#x27;, 3);
+
+-- Institution Types
+INSERT INTO Institution_Type (Ins_T_ID, Ins_T_Name) VALUES
+(1, &#x27;Public General Hospital&#x27;),
+(2, &#x27;Secondary School&#x27;),
+(3, &#x27;Police Station&#x27;),
+(4, &#x27;Ambulance Central Dispatch&#x27;);
+
+-- Institutions
+INSERT INTO Institution (Ins_ID, Ins_Name, Address, Establishment_Date, Area_ID, InstitutionTypeID) VALUES
+(1001, &#x27;Cairo Central General Hospital&#x27;, &#x27;Abbasseya Sq, Nasr City&#x27;, &#x27;1985-05-12&#x27;, 101, 1),
+(1002, &#x27;October Specialized Hospital&#x27;, &#x27;Central Axis, 6th of October&#x27;, &#x27;2005-11-20&#x27;, 104, 1),
+(1003, &#x27;Nasr City Secondary School&#x27;, &#x27;Makram Ebeid, Nasr City&#x27;, &#x27;1992-09-15&#x27;, 101, 2),
+(1004, &#x27;Giza Advanced High School&#x27;, &#x27;Tahrir St, Dokki&#x27;, &#x27;1988-08-01&#x27;, 103, 2),
+(1005, &#x27;Maadi Police Station&#x27;, &#x27;Street 9, Maadi&#x27;, &#x27;1975-03-10&#x27;, 102, 3),
+(1006, &#x27;Dokki Ambulance Central Unit&#x27;, &#x27;Dokki Sq, Giza&#x27;, &#x27;2010-06-18&#x27;, 103, 4);
+
+-- Service Types
+INSERT INTO Service_Type (Service_Type_ID, Service_Name, Service_Category, Description) VALUES
+(10, &#x27;General &amp; Emergency Surgery&#x27;, &#x27;Health&#x27;, &#x27;Inpatient and acute surgical procedures&#x27;),
+(20, &#x27;STEM Secondary Education&#x27;, &#x27;Education&#x27;, &#x27;Secondary stage high school curriculum&#x27;),
+(30, &#x27;Public Safety &amp; Patrol Dispatch&#x27;, &#x27;Emergency&#x27;, &#x27;Civilian reports, crime investigation&#x27;),
+(40, &#x27;Rapid Ambulance Dispatch&#x27;, &#x27;Emergency&#x27;, &#x27;Critical trauma and emergency patient transit&#x27;);
+
+-- Institution_service (M:N Link)
+INSERT INTO Institution_service (Ins_S_ID, Ins_ID, ServiceTypeID) VALUES
+(501, 1001, 10),
+(502, 1002, 10),
+(503, 1003, 20),
+(504, 1004, 20),
+(505, 1005, 30),
+(506, 1006, 40);
+
+-- Students
+INSERT INTO Student (Student_ID, Student_Code, Student_Name, Ins_ID) VALUES
+(1, &#x27;STU-CAI-001&#x27;, &#x27;Omar Khaled Mostafa&#x27;, 1003),
+(2, &#x27;STU-CAI-002&#x27;, &#x27;Nourhan Tarek Ali&#x27;, 1003),
+(3, &#x27;STU-GIZ-001&#x27;, &#x27;Youssef Ahmed Ibrahim&#x27;, 1004),
+(4, &#x27;STU-GIZ-002&#x27;, &#x27;Salma Mohamed Hassan&#x27;, 1004);
+
+-- Academic Years
+INSERT INTO Academic_Year (A_Year_ID, Year_Name, StartDate, EndDate) VALUES
+(1, &#x27;2023/2024&#x27;, &#x27;2023-09-15&#x27;, &#x27;2024-06-30&#x27;),
+(2, &#x27;2024/2025&#x27;, &#x27;2024-09-15&#x27;, &#x27;2025-06-30&#x27;);
+
+-- Student Results
+INSERT INTO Student_Result (S_R_ID, Total_Score, ResultStatus, Student_ID, Academic_Year_ID) VALUES
+(101, 92.50, &#x27;Pass&#x27;, 1, 1),
+(102, 88.00, &#x27;Pass&#x27;, 2, 1),
+(103, 91.20, &#x27;Pass&#x27;, 3, 1),
+(104, 48.00, &#x27;Fail&#x27;, 4, 1);
+
+-- Surgery Types
+INSERT INTO Surgery_Type (SurgeryTypeID, SurgeryTypeName) VALUES
+(1, &#x27;Cardiovascular Bypass&#x27;),
+(2, &#x27;Orthopedic Joint Replacement&#x27;),
+(3, &#x27;Emergency Appendectomy&#x27;);
+
+-- Surgery Outcomes
+INSERT INTO Surgery_Outcome (OutcomeID, OutcomeName, Description) VALUES
+(1, &#x27;Successful&#x27;, &#x27;Patient recovered without complications&#x27;),
+(2, &#x27;Unsuccessful&#x27;, &#x27;Post-operative severe complication or failure&#x27;),
+(3, &#x27;Under Follow-up&#x27;, &#x27;Patient currently in ICU recovery&#x27;);
+
+-- Surgeries Log
+INSERT INTO Surgery (SurgeryID, SurgeryDate, Ins_S_ID, SurgeryTypeID, OutcomeID) VALUES
+(201, &#x27;2024-01-15&#x27;, 501, 1, 1),
+(202, &#x27;2024-01-18&#x27;, 501, 2, 1),
+(203, &#x27;2024-02-05&#x27;, 502, 3, 1),
+(204, &#x27;2024-02-12&#x27;, 502, 1, 2);
+
+-- Police Reports
+INSERT INTO Police_Report (PoliceReport_ID, ReportDate, ReportCategory, ReportStatus, Ins_S_ID) VALUES
+(301, &#x27;2024-03-01&#x27;, &#x27;Commercial Theft&#x27;, &#x27;Resolved&#x27;, 505),
+(302, &#x27;2024-03-05&#x27;, &#x27;Traffic Violation Dispute&#x27;, &#x27;Closed&#x27;, 505),
+(303, &#x27;2024-03-10&#x27;, &#x27;Public Property Damage&#x27;, &#x27;Under Investigation&#x27;, 505);
+
+-- Ambulance Incidents
+INSERT INTO Ambulance_Incident (Incident_ID, IncidentDate, IncidentType, ResponseTime_Minutes, IncidentStatus, Ins_S_ID) VALUES
+(401, &#x27;2024-03-02&#x27;, &#x27;Severe Cardiac Emergency&#x27;, 8.50, &#x27;Completed&#x27;, 506),
+(402, &#x27;2024-03-04&#x27;, &#x27;Multi-Vehicle Highway Collision&#x27;, 11.20, &#x27;Completed&#x27;, 506),
+(403, &#x27;2024-03-08&#x27;, &#x27;Domestic Respiratory Distress&#x27;, 14.00, &#x27;Completed&#x27;, 506);
+
+-- Performance Metrics
+INSERT INTO Performance_Metric (Metric_ID, Metric_Name, Performance, UnitOfMeasure) VALUES
+(1, &#x27;Surgical Success Rate&#x27;, &#x27;Healthcare Clinical Quality&#x27;, &#x27;%&#x27;),
+(2, &#x27;Student Pass Rate&#x27;, &#x27;Educational Attainment&#x27;, &#x27;%&#x27;),
+(3, &#x27;Police Resolution Rate&#x27;, &#x27;Public Safety Effectiveness&#x27;, &#x27;%&#x27;),
+(4, &#x27;Average Ambulance Response Time&#x27;, &#x27;Emergency Speed&#x27;, &#x27;mins&#x27;);
+
+-- Reporting Periods
+INSERT INTO Reporting_Period (Period_ID, Period_Name, Start_Date, End_Date) VALUES
+(1, &#x27;Q1 2024&#x27;, &#x27;2024-01-01&#x27;, &#x27;2024-03-31&#x27;),
+(2, &#x27;Annual 2024&#x27;, &#x27;2024-01-01&#x27;, &#x27;2024-12-31&#x27;);
+
+-- Statistical Records (Fact Table)
+INSERT INTO Statistical_Record (Record_ID, Metric_Value, Ins_S_ID, Metric_ID, Period_id) VALUES
+(1001, 92.00, 501, 1, 1),
+(1002, 88.00, 503, 2, 1),
+(1003, 74.00, 505, 3, 1),
+(1004, 9.20,  506, 4, 1);</code></pre>
+          </div>
+          <div id="code-analytics" class="code-view-box" style="display:none;">
+            <pre class="sql-code-block"><code>-- ADVANCED ANALYTICAL QUERIES(AS PRESENTED IN SLIDE 8)
+-- ============================================================================
+
+-- Query 1: Surgical Success Rate per Hospital &amp; Governorate
+SELECT 
+    g.G_Name AS Governorate,
+    inst.Ins_Name AS Hospital_Name,
+    COUNT(s.SurgeryID) AS Total_Surgeries,
+    SUM(CASE WHEN so.OutcomeName = &#x27;Successful&#x27; THEN 1 ELSE 0 END) AS Successful_Count,
+    ROUND(100.0 * SUM(CASE WHEN so.OutcomeName = &#x27;Successful&#x27; THEN 1 ELSE 0 END) / COUNT(s.SurgeryID), 2) AS Success_Rate_Percentage
+FROM Surgery s
+JOIN Institution_service ins_s ON s.Ins_S_ID = ins_s.Ins_S_ID
+JOIN Institution inst ON ins_s.Ins_ID = inst.Ins_ID
+JOIN Area a ON inst.Area_ID = a.Area_ID
+JOIN Governorate g ON a.G_id = g.G_id
+JOIN Surgery_Outcome so ON s.OutcomeID = so.OutcomeID
+GROUP BY g.G_Name, inst.Ins_Name;
+
+-- Query 2: Academic Performance (Student Pass Rate per School)
+SELECT 
+    g.G_Name AS Governorate,
+    inst.Ins_Name AS School_Name,
+    ay.Year_Name AS Academic_Year,
+    COUNT(sr.S_R_ID) AS Total_Students,
+    ROUND(AVG(sr.Total_Score), 2) AS Average_Score,
+    ROUND(100.0 * SUM(CASE WHEN sr.ResultStatus = &#x27;Pass&#x27; THEN 1 ELSE 0 END) / COUNT(sr.S_R_ID), 2) AS Pass_Rate_Percentage
+FROM Student_Result sr
+JOIN Student stu ON sr.Student_ID = stu.Student_ID
+JOIN Institution inst ON stu.Ins_ID = inst.Ins_ID
+JOIN Area a ON inst.Area_ID = a.Area_ID
+JOIN Governorate g ON a.G_id = g.G_id
+JOIN Academic_Year ay ON sr.Academic_Year_ID = ay.A_Year_ID
+GROUP BY g.G_Name, inst.Ins_Name, ay.Year_Name;
+
+-- Query 3: Emergency Dispatch Response Times by Unit &amp; Governorate
+SELECT 
+    g.G_Name AS Governorate,
+    inst.Ins_Name AS Dispatch_Center,
+    COUNT(amb.Incident_ID) AS Total_Emergency_Calls,
+    ROUND(AVG(amb.ResponseTime_Minutes), 2) AS Avg_Response_Time_Mins,
+    MIN(amb.ResponseTime_Minutes) AS Fastest_Response_Mins,
+    MAX(amb.ResponseTime_Minutes) AS Slowest_Response_Mins
+FROM Ambulance_Incident amb
+JOIN Institution_service ins_s ON amb.Ins_S_ID = ins_s.Ins_S_ID
+JOIN Institution inst ON ins_s.Ins_ID = inst.Ins_ID
+JOIN Area a ON inst.Area_ID = a.Area_ID
+JOIN Governorate g ON a.G_id = g.G_id
+GROUP BY g.G_Name, inst.Ins_Name;
+
+-- Query 4: Public Safety Resolution Rate by Police Station
+SELECT 
+    g.G_Name AS Governorate,
+    inst.Ins_Name AS Police_Station,
+    COUNT(pr.PoliceReport_ID) AS Total_Reports,
+    SUM(CASE WHEN pr.ReportStatus = &#x27;Resolved&#x27; THEN 1 ELSE 0 END) AS Resolved_Cases,
+    ROUND(100.0 * SUM(CASE WHEN pr.ReportStatus = &#x27;Resolved&#x27; THEN 1 ELSE 0 END) / COUNT(pr.PoliceReport_ID), 2) AS Resolution_Rate_Percentage
+FROM Police_Report pr
+JOIN Institution_service ins_s ON pr.Ins_S_ID = ins_s.Ins_S_ID
+JOIN Institution inst ON ins_s.Ins_ID = inst.Ins_ID
+JOIN Area a ON inst.Area_ID = a.Area_ID
+JOIN Governorate g ON a.G_id = g.G_id
+GROUP BY g.G_Name, inst.Ins_Name;
+
+-- Query 5: Institutional Density per 100,000 Residents (Spatial Disparity KPI)
+SELECT 
+    g.G_Name AS Governorate,
+    gp.Population_Count AS Latest_Population,
+    COUNT(DISTINCT inst.Ins_ID) AS Total_Institutions,
+    ROUND((COUNT(DISTINCT inst.Ins_ID) * 100000.0) / gp.Population_Count, 2) AS Institutions_Per_100k
+FROM Governorate g
+JOIN Governorate_Population gp ON g.G_id = gp.G_id AND gp.Population_Year = 2025
+LEFT JOIN Area a ON g.G_id = a.G_id
+LEFT JOIN Institution inst ON a.Area_ID = inst.Area_ID
+GROUP BY g.G_Name, gp.Population_Count;</code></pre>
+          </div>
+          <div id="code-full" class="code-view-box" style="display:none;">
+            <pre class="sql-code-block"><code>-- ============================================================================
+-- Project: GovBalance Database System
+-- Course:  Database 1 (ACU Software Engineering Department)
+-- Team:    Yousef Mohamed, Philopateer Waheed, Kerolos Nady, Shrouk Khalaf, Noran Ahmed
+-- Supervised by: Dr. Ahmed Abd ElNaser &amp; Eng. Monica ElKess
+-- Schema:  18 Fully-Normalized Tables (3NF &amp; 4NF)
+-- Compatible with: MySQL 8.0+, PostgreSQL, MS SQL Server
+-- ============================================================================
+
+DROP DATABASE IF EXISTS GovBalance;
+CREATE DATABASE GovBalance;
+USE GovBalance;
+
+-- ============================================================================
+-- 1. GEOGRAPHIC &amp; ADMINISTRATIVE SUBSYSTEM
+-- ============================================================================
+
+-- Table 1: Governorate
+CREATE TABLE Governorate (
+    G_id INT PRIMARY KEY,
+    G_Name VARCHAR(100) NOT NULL UNIQUE
+);
+
+-- Table 2: Governorate_Population (Weak Entity / Temporal Census Fact)
+CREATE TABLE Governorate_Population (
+    G_id INT NOT NULL,
+    Population_Year INT NOT NULL,
+    Population_Count INT NOT NULL CHECK (Population_Count &gt;= 0),
+    PRIMARY KEY (G_id, Population_Year),
+    FOREIGN KEY (G_id) REFERENCES Governorate(G_id) ON DELETE CASCADE ON UPDATE CASCADE
+);
+
+-- Table 3: Area
+CREATE TABLE Area (
+    Area_ID INT PRIMARY KEY,
+    A_Name VARCHAR(100) NOT NULL,
+    G_id INT NOT NULL,
+    FOREIGN KEY (G_id) REFERENCES Governorate(G_id) ON DELETE CASCADE ON UPDATE CASCADE
+);
+
+-- ============================================================================
+-- 2. INSTITUTIONS &amp; SERVICES REGISTRY
+-- ============================================================================
+
+-- Table 4: Institution_Type (Lookup)
+CREATE TABLE Institution_Type (
+    Ins_T_ID INT PRIMARY KEY,
+    Ins_T_Name VARCHAR(100) NOT NULL UNIQUE
+);
+
+-- Table 5: Institution (Core Registry)
+CREATE TABLE Institution (
+    Ins_ID INT PRIMARY KEY,
+    Ins_Name VARCHAR(150) NOT NULL,
+    Address VARCHAR(255) NOT NULL,
+    Establishment_Date DATE NOT NULL,
+    Area_ID INT NOT NULL,
+    InstitutionTypeID INT NOT NULL,
+    FOREIGN KEY (Area_ID) REFERENCES Area(Area_ID) ON DELETE RESTRICT ON UPDATE CASCADE,
+    FOREIGN KEY (InstitutionTypeID) REFERENCES Institution_Type(Ins_T_ID) ON DELETE RESTRICT ON UPDATE CASCADE
+);
+
+-- Table 6: Service_Type (Service Catalog)
+CREATE TABLE Service_Type (
+    Service_Type_ID INT PRIMARY KEY,
+    Service_Name VARCHAR(100) NOT NULL,
+    Service_Category VARCHAR(50) NOT NULL,
+    Description TEXT
+);
+
+-- Table 7: Institution_service (Associative Table for M:N Relationship)
+CREATE TABLE Institution_service (
+    Ins_S_ID INT PRIMARY KEY,
+    Ins_ID INT NOT NULL,
+    ServiceTypeID INT NOT NULL,
+    UNIQUE (Ins_ID, ServiceTypeID),
+    FOREIGN KEY (Ins_ID) REFERENCES Institution(Ins_ID) ON DELETE CASCADE ON UPDATE CASCADE,
+    FOREIGN KEY (ServiceTypeID) REFERENCES Service_Type(Service_Type_ID) ON DELETE RESTRICT ON UPDATE CASCADE
+);
+
+-- ============================================================================
+-- 3. EDUCATION SUBSYSTEM
+-- ============================================================================
+
+-- Table 8: Student
+CREATE TABLE Student (
+    Student_ID INT PRIMARY KEY,
+    Student_Code VARCHAR(50) NOT NULL UNIQUE,
+    Student_Name VARCHAR(150) NOT NULL,
+    Ins_ID INT NOT NULL,
+    FOREIGN KEY (Ins_ID) REFERENCES Institution(Ins_ID) ON DELETE CASCADE ON UPDATE CASCADE
+);
+
+-- Table 9: Academic_Year (Calendar Period)
+CREATE TABLE Academic_Year (
+    A_Year_ID INT PRIMARY KEY,
+    Year_Name VARCHAR(50) NOT NULL UNIQUE,
+    StartDate DATE NOT NULL,
+    EndDate DATE NOT NULL,
+    CHECK (EndDate &gt; StartDate)
+);
+
+-- Table 10: Student_Result (Academic Performance Fact Table)
+CREATE TABLE Student_Result (
+    S_R_ID INT PRIMARY KEY,
+    Total_Score DECIMAL(5,2) NOT NULL CHECK (Total_Score BETWEEN 0 AND 100),
+    ResultStatus VARCHAR(20) NOT NULL CHECK (ResultStatus IN (&#x27;Pass&#x27;, &#x27;Fail&#x27;)),
+    Student_ID INT NOT NULL,
+    Academic_Year_ID INT NOT NULL,
+    UNIQUE (Student_ID, Academic_Year_ID),
+    FOREIGN KEY (Student_ID) REFERENCES Student(Student_ID) ON DELETE CASCADE ON UPDATE CASCADE,
+    FOREIGN KEY (Academic_Year_ID) REFERENCES Academic_Year(A_Year_ID) ON DELETE RESTRICT ON UPDATE CASCADE
+);
+
+-- ============================================================================
+-- 4. HEALTHCARE &amp; CLINICAL OPERATIONS SUBSYSTEM
+-- ============================================================================
+
+-- Table 11: Surgery_Type (Lookup)
+CREATE TABLE Surgery_Type (
+    SurgeryTypeID INT PRIMARY KEY,
+    SurgeryTypeName VARCHAR(100) NOT NULL UNIQUE
+);
+
+-- Table 12: Surgery_Outcome (Lookup)
+CREATE TABLE Surgery_Outcome (
+    OutcomeID INT PRIMARY KEY,
+    OutcomeName VARCHAR(50) NOT NULL UNIQUE,
+    Description VARCHAR(255)
+);
+
+-- Table 13: Surgery (Clinical Log Table)
+CREATE TABLE Surgery (
+    SurgeryID INT PRIMARY KEY,
+    SurgeryDate DATE NOT NULL,
+    Ins_S_ID INT NOT NULL,
+    SurgeryTypeID INT NOT NULL,
+    OutcomeID INT NOT NULL,
+    FOREIGN KEY (Ins_S_ID) REFERENCES Institution_service(Ins_S_ID) ON DELETE RESTRICT ON UPDATE CASCADE,
+    FOREIGN KEY (SurgeryTypeID) REFERENCES Surgery_Type(SurgeryTypeID) ON DELETE RESTRICT ON UPDATE CASCADE,
+    FOREIGN KEY (OutcomeID) REFERENCES Surgery_Outcome(OutcomeID) ON DELETE RESTRICT ON UPDATE CASCADE
+);
+
+-- ============================================================================
+-- 5. PUBLIC SAFETY &amp; EMERGENCY OPERATIONS SUBSYSTEM
+-- ============================================================================
+
+-- Table 14: Police_Report (Incident Log)
+CREATE TABLE Police_Report (
+    PoliceReport_ID INT PRIMARY KEY,
+    ReportDate DATE NOT NULL,
+    ReportCategory VARCHAR(100) NOT NULL,
+    ReportStatus VARCHAR(50) NOT NULL CHECK (ReportStatus IN (&#x27;Resolved&#x27;, &#x27;Under Investigation&#x27;, &#x27;Closed&#x27;)),
+    Ins_S_ID INT NOT NULL,
+    FOREIGN KEY (Ins_S_ID) REFERENCES Institution_service(Ins_S_ID) ON DELETE RESTRICT ON UPDATE CASCADE
+);
+
+-- Table 15: Ambulance_Incident (Emergency Dispatch Log)
+CREATE TABLE Ambulance_Incident (
+    Incident_ID INT PRIMARY KEY,
+    IncidentDate DATE NOT NULL,
+    IncidentType VARCHAR(100) NOT NULL,
+    ResponseTime_Minutes DECIMAL(5,2) NOT NULL CHECK (ResponseTime_Minutes &gt;= 0),
+    IncidentStatus VARCHAR(50) NOT NULL CHECK (IncidentStatus IN (&#x27;Completed&#x27;, &#x27;Transferred&#x27;, &#x27;Cancelled&#x27;)),
+    Ins_S_ID INT NOT NULL,
+    FOREIGN KEY (Ins_S_ID) REFERENCES Institution_service(Ins_S_ID) ON DELETE RESTRICT ON UPDATE CASCADE
+);
+
+-- ============================================================================
+-- 6. PERFORMANCE METRICS &amp; STATISTICAL ANALYTICS
+-- ============================================================================
+
+-- Table 16: Performance_Metric (KPI Catalog)
+CREATE TABLE Performance_Metric (
+    Metric_ID INT PRIMARY KEY,
+    Metric_Name VARCHAR(100) NOT NULL UNIQUE,
+    Performance VARCHAR(100),
+    UnitOfMeasure VARCHAR(50) NOT NULL
+);
+
+-- Table 17: Reporting_Period (Temporal Dimension)
+CREATE TABLE Reporting_Period (
+    Period_ID INT PRIMARY KEY,
+    Period_Name VARCHAR(100) NOT NULL,
+    Start_Date DATE NOT NULL,
+    End_Date DATE NOT NULL,
+    CHECK (End_Date &gt;= Start_Date)
+);
+
+-- Table 18: Statistical_Record (Macro Analytical Fact Table)
+CREATE TABLE Statistical_Record (
+    Record_ID INT PRIMARY KEY,
+    Metric_Value DECIMAL(12,2) NOT NULL,
+    Ins_S_ID INT NOT NULL,
+    Metric_ID INT NOT NULL,
+    Period_id INT NOT NULL,
+    UNIQUE (Ins_S_ID, Metric_ID, Period_id),
+    FOREIGN KEY (Ins_S_ID) REFERENCES Institution_service(Ins_S_ID) ON DELETE CASCADE ON UPDATE CASCADE,
+    FOREIGN KEY (Metric_ID) REFERENCES Performance_Metric(Metric_ID) ON DELETE RESTRICT ON UPDATE CASCADE,
+    FOREIGN KEY (Period_id) REFERENCES Reporting_Period(Period_ID) ON DELETE RESTRICT ON UPDATE CASCADE
+);
+
+-- ============================================================================
+-- SAMPLE DATA INSERTION (FOR TESTING &amp; DEMO)
+-- ============================================================================
+
+-- Governorates
+INSERT INTO Governorate (G_id, G_Name) VALUES
+(1, &#x27;Cairo&#x27;),
+(2, &#x27;Giza&#x27;),
+(3, &#x27;Alexandria&#x27;);
+
+-- Governorate Population
+INSERT INTO Governorate_Population (G_id, Population_Year, Population_Count) VALUES
+(1, 2024, 10200000),
+(1, 2025, 10450000),
+(2, 2024, 9100000),
+(2, 2025, 9300000),
+(3, 2024, 5300000),
+(3, 2025, 5450000);
+
+-- Areas
+INSERT INTO Area (Area_ID, A_Name, G_id) VALUES
+(101, &#x27;Nasr City&#x27;, 1),
+(102, &#x27;Maadi&#x27;, 1),
+(103, &#x27;Dokki&#x27;, 2),
+(104, &#x27;6th of October&#x27;, 2),
+(105, &#x27;Sidi Gaber&#x27;, 3);
+
+-- Institution Types
+INSERT INTO Institution_Type (Ins_T_ID, Ins_T_Name) VALUES
+(1, &#x27;Public General Hospital&#x27;),
+(2, &#x27;Secondary School&#x27;),
+(3, &#x27;Police Station&#x27;),
+(4, &#x27;Ambulance Central Dispatch&#x27;);
+
+-- Institutions
+INSERT INTO Institution (Ins_ID, Ins_Name, Address, Establishment_Date, Area_ID, InstitutionTypeID) VALUES
+(1001, &#x27;Cairo Central General Hospital&#x27;, &#x27;Abbasseya Sq, Nasr City&#x27;, &#x27;1985-05-12&#x27;, 101, 1),
+(1002, &#x27;October Specialized Hospital&#x27;, &#x27;Central Axis, 6th of October&#x27;, &#x27;2005-11-20&#x27;, 104, 1),
+(1003, &#x27;Nasr City Secondary School&#x27;, &#x27;Makram Ebeid, Nasr City&#x27;, &#x27;1992-09-15&#x27;, 101, 2),
+(1004, &#x27;Giza Advanced High School&#x27;, &#x27;Tahrir St, Dokki&#x27;, &#x27;1988-08-01&#x27;, 103, 2),
+(1005, &#x27;Maadi Police Station&#x27;, &#x27;Street 9, Maadi&#x27;, &#x27;1975-03-10&#x27;, 102, 3),
+(1006, &#x27;Dokki Ambulance Central Unit&#x27;, &#x27;Dokki Sq, Giza&#x27;, &#x27;2010-06-18&#x27;, 103, 4);
+
+-- Service Types
+INSERT INTO Service_Type (Service_Type_ID, Service_Name, Service_Category, Description) VALUES
+(10, &#x27;General &amp; Emergency Surgery&#x27;, &#x27;Health&#x27;, &#x27;Inpatient and acute surgical procedures&#x27;),
+(20, &#x27;STEM Secondary Education&#x27;, &#x27;Education&#x27;, &#x27;Secondary stage high school curriculum&#x27;),
+(30, &#x27;Public Safety &amp; Patrol Dispatch&#x27;, &#x27;Emergency&#x27;, &#x27;Civilian reports, crime investigation&#x27;),
+(40, &#x27;Rapid Ambulance Dispatch&#x27;, &#x27;Emergency&#x27;, &#x27;Critical trauma and emergency patient transit&#x27;);
+
+-- Institution_service (M:N Link)
+INSERT INTO Institution_service (Ins_S_ID, Ins_ID, ServiceTypeID) VALUES
+(501, 1001, 10),
+(502, 1002, 10),
+(503, 1003, 20),
+(504, 1004, 20),
+(505, 1005, 30),
+(506, 1006, 40);
+
+-- Students
+INSERT INTO Student (Student_ID, Student_Code, Student_Name, Ins_ID) VALUES
+(1, &#x27;STU-CAI-001&#x27;, &#x27;Omar Khaled Mostafa&#x27;, 1003),
+(2, &#x27;STU-CAI-002&#x27;, &#x27;Nourhan Tarek Ali&#x27;, 1003),
+(3, &#x27;STU-GIZ-001&#x27;, &#x27;Youssef Ahmed Ibrahim&#x27;, 1004),
+(4, &#x27;STU-GIZ-002&#x27;, &#x27;Salma Mohamed Hassan&#x27;, 1004);
+
+-- Academic Years
+INSERT INTO Academic_Year (A_Year_ID, Year_Name, StartDate, EndDate) VALUES
+(1, &#x27;2023/2024&#x27;, &#x27;2023-09-15&#x27;, &#x27;2024-06-30&#x27;),
+(2, &#x27;2024/2025&#x27;, &#x27;2024-09-15&#x27;, &#x27;2025-06-30&#x27;);
+
+-- Student Results
+INSERT INTO Student_Result (S_R_ID, Total_Score, ResultStatus, Student_ID, Academic_Year_ID) VALUES
+(101, 92.50, &#x27;Pass&#x27;, 1, 1),
+(102, 88.00, &#x27;Pass&#x27;, 2, 1),
+(103, 91.20, &#x27;Pass&#x27;, 3, 1),
+(104, 48.00, &#x27;Fail&#x27;, 4, 1);
+
+-- Surgery Types
+INSERT INTO Surgery_Type (SurgeryTypeID, SurgeryTypeName) VALUES
+(1, &#x27;Cardiovascular Bypass&#x27;),
+(2, &#x27;Orthopedic Joint Replacement&#x27;),
+(3, &#x27;Emergency Appendectomy&#x27;);
+
+-- Surgery Outcomes
+INSERT INTO Surgery_Outcome (OutcomeID, OutcomeName, Description) VALUES
+(1, &#x27;Successful&#x27;, &#x27;Patient recovered without complications&#x27;),
+(2, &#x27;Unsuccessful&#x27;, &#x27;Post-operative severe complication or failure&#x27;),
+(3, &#x27;Under Follow-up&#x27;, &#x27;Patient currently in ICU recovery&#x27;);
+
+-- Surgeries Log
+INSERT INTO Surgery (SurgeryID, SurgeryDate, Ins_S_ID, SurgeryTypeID, OutcomeID) VALUES
+(201, &#x27;2024-01-15&#x27;, 501, 1, 1),
+(202, &#x27;2024-01-18&#x27;, 501, 2, 1),
+(203, &#x27;2024-02-05&#x27;, 502, 3, 1),
+(204, &#x27;2024-02-12&#x27;, 502, 1, 2);
+
+-- Police Reports
+INSERT INTO Police_Report (PoliceReport_ID, ReportDate, ReportCategory, ReportStatus, Ins_S_ID) VALUES
+(301, &#x27;2024-03-01&#x27;, &#x27;Commercial Theft&#x27;, &#x27;Resolved&#x27;, 505),
+(302, &#x27;2024-03-05&#x27;, &#x27;Traffic Violation Dispute&#x27;, &#x27;Closed&#x27;, 505),
+(303, &#x27;2024-03-10&#x27;, &#x27;Public Property Damage&#x27;, &#x27;Under Investigation&#x27;, 505);
+
+-- Ambulance Incidents
+INSERT INTO Ambulance_Incident (Incident_ID, IncidentDate, IncidentType, ResponseTime_Minutes, IncidentStatus, Ins_S_ID) VALUES
+(401, &#x27;2024-03-02&#x27;, &#x27;Severe Cardiac Emergency&#x27;, 8.50, &#x27;Completed&#x27;, 506),
+(402, &#x27;2024-03-04&#x27;, &#x27;Multi-Vehicle Highway Collision&#x27;, 11.20, &#x27;Completed&#x27;, 506),
+(403, &#x27;2024-03-08&#x27;, &#x27;Domestic Respiratory Distress&#x27;, 14.00, &#x27;Completed&#x27;, 506);
+
+-- Performance Metrics
+INSERT INTO Performance_Metric (Metric_ID, Metric_Name, Performance, UnitOfMeasure) VALUES
+(1, &#x27;Surgical Success Rate&#x27;, &#x27;Healthcare Clinical Quality&#x27;, &#x27;%&#x27;),
+(2, &#x27;Student Pass Rate&#x27;, &#x27;Educational Attainment&#x27;, &#x27;%&#x27;),
+(3, &#x27;Police Resolution Rate&#x27;, &#x27;Public Safety Effectiveness&#x27;, &#x27;%&#x27;),
+(4, &#x27;Average Ambulance Response Time&#x27;, &#x27;Emergency Speed&#x27;, &#x27;mins&#x27;);
+
+-- Reporting Periods
+INSERT INTO Reporting_Period (Period_ID, Period_Name, Start_Date, End_Date) VALUES
+(1, &#x27;Q1 2024&#x27;, &#x27;2024-01-01&#x27;, &#x27;2024-03-31&#x27;),
+(2, &#x27;Annual 2024&#x27;, &#x27;2024-01-01&#x27;, &#x27;2024-12-31&#x27;);
+
+-- Statistical Records (Fact Table)
+INSERT INTO Statistical_Record (Record_ID, Metric_Value, Ins_S_ID, Metric_ID, Period_id) VALUES
+(1001, 92.00, 501, 1, 1),
+(1002, 88.00, 503, 2, 1),
+(1003, 74.00, 505, 3, 1),
+(1004, 9.20,  506, 4, 1);
+
+-- ============================================================================
+-- ADVANCED ANALYTICAL QUERIES (AS PRESENTED IN SLIDE 8)
+-- ============================================================================
+
+-- Query 1: Surgical Success Rate per Hospital &amp; Governorate
+SELECT 
+    g.G_Name AS Governorate,
+    inst.Ins_Name AS Hospital_Name,
+    COUNT(s.SurgeryID) AS Total_Surgeries,
+    SUM(CASE WHEN so.OutcomeName = &#x27;Successful&#x27; THEN 1 ELSE 0 END) AS Successful_Count,
+    ROUND(100.0 * SUM(CASE WHEN so.OutcomeName = &#x27;Successful&#x27; THEN 1 ELSE 0 END) / COUNT(s.SurgeryID), 2) AS Success_Rate_Percentage
+FROM Surgery s
+JOIN Institution_service ins_s ON s.Ins_S_ID = ins_s.Ins_S_ID
+JOIN Institution inst ON ins_s.Ins_ID = inst.Ins_ID
+JOIN Area a ON inst.Area_ID = a.Area_ID
+JOIN Governorate g ON a.G_id = g.G_id
+JOIN Surgery_Outcome so ON s.OutcomeID = so.OutcomeID
+GROUP BY g.G_Name, inst.Ins_Name;
+
+-- Query 2: Academic Performance (Student Pass Rate per School)
+SELECT 
+    g.G_Name AS Governorate,
+    inst.Ins_Name AS School_Name,
+    ay.Year_Name AS Academic_Year,
+    COUNT(sr.S_R_ID) AS Total_Students,
+    ROUND(AVG(sr.Total_Score), 2) AS Average_Score,
+    ROUND(100.0 * SUM(CASE WHEN sr.ResultStatus = &#x27;Pass&#x27; THEN 1 ELSE 0 END) / COUNT(sr.S_R_ID), 2) AS Pass_Rate_Percentage
+FROM Student_Result sr
+JOIN Student stu ON sr.Student_ID = stu.Student_ID
+JOIN Institution inst ON stu.Ins_ID = inst.Ins_ID
+JOIN Area a ON inst.Area_ID = a.Area_ID
+JOIN Governorate g ON a.G_id = g.G_id
+JOIN Academic_Year ay ON sr.Academic_Year_ID = ay.A_Year_ID
+GROUP BY g.G_Name, inst.Ins_Name, ay.Year_Name;
+
+-- Query 3: Emergency Dispatch Response Times by Unit &amp; Governorate
+SELECT 
+    g.G_Name AS Governorate,
+    inst.Ins_Name AS Dispatch_Center,
+    COUNT(amb.Incident_ID) AS Total_Emergency_Calls,
+    ROUND(AVG(amb.ResponseTime_Minutes), 2) AS Avg_Response_Time_Mins,
+    MIN(amb.ResponseTime_Minutes) AS Fastest_Response_Mins,
+    MAX(amb.ResponseTime_Minutes) AS Slowest_Response_Mins
+FROM Ambulance_Incident amb
+JOIN Institution_service ins_s ON amb.Ins_S_ID = ins_s.Ins_S_ID
+JOIN Institution inst ON ins_s.Ins_ID = inst.Ins_ID
+JOIN Area a ON inst.Area_ID = a.Area_ID
+JOIN Governorate g ON a.G_id = g.G_id
+GROUP BY g.G_Name, inst.Ins_Name;
+
+-- Query 4: Public Safety Resolution Rate by Police Station
+SELECT 
+    g.G_Name AS Governorate,
+    inst.Ins_Name AS Police_Station,
+    COUNT(pr.PoliceReport_ID) AS Total_Reports,
+    SUM(CASE WHEN pr.ReportStatus = &#x27;Resolved&#x27; THEN 1 ELSE 0 END) AS Resolved_Cases,
+    ROUND(100.0 * SUM(CASE WHEN pr.ReportStatus = &#x27;Resolved&#x27; THEN 1 ELSE 0 END) / COUNT(pr.PoliceReport_ID), 2) AS Resolution_Rate_Percentage
+FROM Police_Report pr
+JOIN Institution_service ins_s ON pr.Ins_S_ID = ins_s.Ins_S_ID
+JOIN Institution inst ON ins_s.Ins_ID = inst.Ins_ID
+JOIN Area a ON inst.Area_ID = a.Area_ID
+JOIN Governorate g ON a.G_id = g.G_id
+GROUP BY g.G_Name, inst.Ins_Name;
+
+-- Query 5: Institutional Density per 100,000 Residents (Spatial Disparity KPI)
+SELECT 
+    g.G_Name AS Governorate,
+    gp.Population_Count AS Latest_Population,
+    COUNT(DISTINCT inst.Ins_ID) AS Total_Institutions,
+    ROUND((COUNT(DISTINCT inst.Ins_ID) * 100000.0) / gp.Population_Count, 2) AS Institutions_Per_100k
+FROM Governorate g
+JOIN Governorate_Population gp ON g.G_id = gp.G_id AND gp.Population_Year = 2025
+LEFT JOIN Area a ON g.G_id = a.G_id
+LEFT JOIN Institution inst ON a.Area_ID = inst.Area_ID
+GROUP BY g.G_Name, gp.Population_Count;
+</code></pre>
+          </div>
+        </div>
+
+        <!-- Simulated KPI Output Results (Matching Slide 8) -->
+        <h3 style="color:#38BDF8; margin: 32px 0 16px 0;">Simulated Query Execution Results (As in Presentation Slide 8):</h3>
+        
+        <div class="kpi-result-card">
+          <h4>
+            <span class="badge-pill badge-green">Query 1 Result</span>
+            Surgical Success Rate Benchmark by Hospital & Governorate
+          </h4>
+          <table class="kpi-table">
+            <thead>
+              <tr><th>Governorate</th><th>Hospital Name</th><th>Total Surgeries</th><th>Successful</th><th>Success Rate %</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Cairo</td><td>Cairo Central General Hospital</td><td>2</td><td>2</td><td><strong style="color:#34D399;">100.00%</strong></td></tr>
+              <tr><td>Giza</td><td>October Specialized Hospital</td><td>2</td><td>1</td><td><strong style="color:#FBBF24;">50.00%</strong></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="kpi-result-card">
+          <h4>
+            <span class="badge-pill badge-purple">Query 2 Result</span>
+            Academic Performance & Pass Rate per School
+          </h4>
+          <table class="kpi-table">
+            <thead>
+              <tr><th>Governorate</th><th>School Name</th><th>Academic Year</th><th>Students</th><th>Avg Score</th><th>Pass Rate %</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Cairo</td><td>Nasr City Secondary School</td><td>2023/2024</td><td>2</td><td>90.25</td><td><strong style="color:#34D399;">100.00%</strong></td></tr>
+              <tr><td>Giza</td><td>Giza Advanced High School</td><td>2023/2024</td><td>2</td><td>69.60</td><td><strong style="color:#F87171;">50.00%</strong></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="kpi-result-card">
+          <h4>
+            <span class="badge-pill badge-blue">Query 3 Result</span>
+            Emergency Dispatch Response Times by Unit
+          </h4>
+          <table class="kpi-table">
+            <thead>
+              <tr><th>Governorate</th><th>Dispatch Center</th><th>Total Calls</th><th>Avg Response (Mins)</th><th>Fastest</th><th>Slowest</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Giza</td><td>Dokki Ambulance Central Unit</td><td>3</td><td><strong style="color:#38BDF8;">11.23 mins</strong></td><td>8.50 mins</td><td>14.00 mins</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- PANE 5: ENGLISH EXECUTIVE GUIDE & TEAM DOCUMENTATION     -->
+    <!-- ========================================================= -->
+    <div id="pane-about" class="pane-section">
+      <div class="panel-box">
+        <div class="panel-head">
+          <h2>
+            <span class="badge-pill badge-purple">Executive Documentation</span>
+            GovBalance System Architecture & Academic Guide
+          </h2>
+        </div>
+
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(320px, 1fr)); gap:28px;">
+          <div>
+            <h3 style="color:#38BDF8; margin-bottom:12px;">1. Problem Statement & Background</h3>
+            <p style="color:var(--text-muted); line-height:1.7; margin-bottom:16px;">
+              Significant regional disparities exist across Egyptian governorates regarding access to public healthcare, educational quality, and emergency response capabilities.
+              Public institutions traditionally operate in data silos, making it challenging to identify underserved communities and benchmark institutional efficiency.
+              Without a unified, normalized database schema, population-adjusted service gaps remain concealed across isolated institutional archives.
+            </p>
+
+            <h3 style="color:#10B981; margin:20px 0 12px 0;">2. Core Objectives of GovBalance</h3>
+            <ul style="color:var(--text-muted); line-height:1.8; padding-left:20px;">
+              <li><strong>Structured Registry:</strong> Maintain unified records of governorates, municipal areas, and public institutions.</li>
+              <li><strong>Clinical Benchmarking:</strong> Track hospital surgical success rates and clinical outcomes across surgical categories.</li>
+              <li><strong>Academic Metrics:</strong> Compare student examination pass rates and average scores across secondary schools.</li>
+              <li><strong>Emergency Operations:</strong> Measure ambulance dispatch response times and police crime resolution efficiency.</li>
+              <li><strong>Spatial Equality Analysis:</strong> Compute institutional density per 100,000 residents using census data to guide equitable government budgeting.</li>
+            </ul>
+
+            <h3 style="color:#F59E0B; margin:20px 0 12px 0;">3. Normalization Compliance</h3>
+            <p style="color:var(--text-muted); line-height:1.7;">
+              The entire relational schema satisfies <strong>3NF and 4NF</strong> standards following Database 1 - LAB 6:
+              All repeating groups were decomposed in 1NF; partial functional dependencies were eliminated in 2NF;
+              transitive dependencies on lookups (Institution_Type, Surgery_Type, Surgery_Outcome) were resolved in 3NF;
+              and multi-valued temporal census facts were isolated in <code>Governorate_Population</code> (4NF).
+            </p>
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:20px;">
+            <div style="background:#080D1A; border:1px solid #1E293B; border-radius:12px; padding:24px;">
+              <h4 style="color:#38BDF8; margin-bottom:12px; font-size:1.1rem;">Academic Course Metadata</h4>
+              <p style="margin-bottom:8px;"><strong>Course:</strong> Database 1 (CSC202)</p>
+              <p style="margin-bottom:8px;"><strong>University:</strong> Ahram Canadian University (ACU)</p>
+              <p style="margin-bottom:8px;"><strong>Department:</strong> Faculty of Computer Science & Software Engineering</p>
+              <p style="margin-bottom:8px;"><strong>Course Instructor:</strong> Dr. Ahmed Abd ElNaser</p>
+              <p style="margin-bottom:8px;"><strong>Teaching Assistant:</strong> Eng. Monica ElKess</p>
+            </div>
+
+            <div style="background:#080D1A; border:1px solid #1E293B; border-radius:12px; padding:24px;">
+              <h4 style="color:#F59E0B; margin-bottom:12px; font-size:1.1rem;">Software Engineering Project Team</h4>
+              <ul style="list-style:none; line-height:2.0; color:#E2E8F0;">
+                <li>👤 <strong>Yousef Mohamed</strong> — Software Engineering Dept</li>
+                <li>👤 <strong>Philopateer Waheed</strong> — Software Engineering Dept</li>
+                <li>👤 <strong>Kerolos Nady</strong> — Software Engineering Dept</li>
+                <li>👤 <strong>Shrouk Khalaf</strong> — Software Engineering Dept</li>
+                <li>👤 <strong>Noran Ahmed</strong> — Software Engineering Dept</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Fullscreen Modal -->
+  <div id="fullscreenModal" class="modal-overlay" onclick="closeModal()">
+    <span class="modal-close-btn">&times;</span>
+    <img id="modalDisplayImg" src="" alt="Expanded Visual">
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast">✓ Copied to clipboard successfully!</div>
+
+  <script>
+    // Tab Switching
+    function openPane(paneId) {
+      document.querySelectorAll('.pane-section').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.master-tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById(paneId).classList.add('active');
+      event.currentTarget.classList.add('active');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // ERD Version Switcher
+    function switchErdVersion(v) {
+      const img = document.getElementById('erd-active-img');
+      const lbl = document.getElementById('erd-current-lbl');
+      const btnV1 = document.getElementById('btn-v1');
+      const btnV2 = document.getElementById('btn-v2');
+
+      if (v === 'v2') {
+        img.src = 'ERD_DatabaseI_Project_v2.svg';
+        lbl.innerText = 'Version 2.0 (Vector Scalable Architecture)';
+        lbl.style.color = '#38BDF8';
+        btnV2.classList.add('active');
+        btnV1.classList.remove('active');
+      } else {
+        img.src = 'ERD_DatabaseI_Project.png';
+        lbl.innerText = 'Draft Version 1.0 (Original Diagram)';
+        lbl.style.color = '#F59E0B';
+        btnV1.classList.add('active');
+        btnV2.classList.remove('active');
+      }
+    }
+
+    // Filter Tables in Relational Mapping
+    function filterTables() {
+      const query = document.getElementById('searchInput').value.toLowerCase();
+      document.querySelectorAll('.table-card').forEach(card => {
+        const text = card.innerText.toLowerCase();
+        card.style.display = text.includes(query) ? 'block' : 'none';
+      });
+    }
+
+    // Category Filter Buttons
+    function filterCategory(cat, btn) {
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.querySelectorAll('.table-card').forEach(card => {
+        if (cat === 'all') {
+          card.style.display = 'block';
+        } else {
+          card.style.display = card.classList.contains(cat) ? 'block' : 'none';
+        }
+      });
+    }
+
+    // Highlight Table when foreign key link clicked
+    function highlightTable(tableId) {
+      const mappingPane = document.getElementById('pane-mapping');
+      if (!mappingPane.classList.contains('active')) {
+        document.querySelectorAll('.pane-section').forEach(p => p.classList.remove('active'));
+        document.querySelectorAll('.master-tab-btn').forEach(b => b.classList.remove('active'));
+        mappingPane.classList.add('active');
+        document.querySelectorAll('.master-tab-btn')[1].classList.add('active');
+      }
+
+      document.querySelectorAll('.table-card').forEach(c => c.classList.remove('highlight'));
+      const target = document.getElementById(tableId);
+      if (target) {
+        target.style.display = 'block';
+        target.classList.add('highlight');
+        target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        setTimeout(() => target.classList.remove('highlight'), 3000);
+      }
+    }
+
+    // SQL Code subtabs
+    let currentSqlBlock = 'code-ddl';
+    function switchSqlTab(tabKey, btn) {
+      document.querySelectorAll('.sql-tab-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      
+      const views = ['code-ddl', 'code-dml', 'code-analytics', 'code-full'];
+      views.forEach(v => document.getElementById(v).style.display = 'none');
+      
+      currentSqlBlock = 'code-' + tabKey;
+      document.getElementById(currentSqlBlock).style.display = 'block';
+    }
+
+    // Copy SQL with Toast
+    function copyActiveSql() {
+      const activePre = document.querySelector('#' + currentSqlBlock + ' code');
+      if (activePre) {
+        navigator.clipboard.writeText(activePre.innerText).then(() => {
+          showToast('✓ SQL script copied to clipboard!');
+        });
+      }
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.innerText = msg;
+      toast.style.display = 'block';
+      setTimeout(() => {
+        toast.style.display = 'none';
+      }, 2500);
+    }
+
+    // Fullscreen Modal
+    function showFullscreenImg(src) {
+      document.getElementById('modalDisplayImg').src = src;
+      document.getElementById('fullscreenModal').classList.add('active');
+    }
+    function closeModal() {
+      document.getElementById('fullscreenModal').classList.remove('active');
+    }
+  </script>
+</body>
+</html>

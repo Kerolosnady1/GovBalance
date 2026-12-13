@@ -1,0 +1,127 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1094.6073 626.3" width="1094.6073" height="626.3" style="--bg:#18181B;--fg:#F4F4F5;--line:#71717A;--muted:#A1A1AA;--surface:#27272A;--border:#3F3F46;background:var(--bg)">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap');
+  text { font-family: 'Inter', system-ui, sans-serif; }
+  svg {
+    /* Derived from --bg and --fg (overridable via --line, --accent, etc.) */
+    --_text:          var(--fg);
+    --_text-sec:      var(--muted, color-mix(in srgb, var(--fg) 60%, var(--bg)));
+    --_text-muted:    var(--muted, color-mix(in srgb, var(--fg) 40%, var(--bg)));
+    --_text-faint:    color-mix(in srgb, var(--fg) 25%, var(--bg));
+    --_line:          var(--line, color-mix(in srgb, var(--fg) 50%, var(--bg)));
+    --_arrow:         var(--accent, color-mix(in srgb, var(--fg) 85%, var(--bg)));
+    --_node-fill:     var(--surface, color-mix(in srgb, var(--fg) 3%, var(--bg)));
+    --_node-stroke:   var(--border, color-mix(in srgb, var(--fg) 20%, var(--bg)));
+    --_group-fill:    var(--bg);
+    --_group-hdr:     color-mix(in srgb, var(--fg) 5%, var(--bg));
+    --_inner-stroke:  color-mix(in srgb, var(--fg) 12%, var(--bg));
+    --_key-badge:     color-mix(in srgb, var(--fg) 10%, var(--bg));
+  }
+</style>
+<defs>
+  <marker id="arrowhead" markerWidth="8" markerHeight="5" refX="7" refY="2.5" orient="auto">
+    <polygon points="0 0, 8 2.5, 0 5" fill="var(--_arrow)" stroke="var(--_arrow)" stroke-width="0.75" stroke-linejoin="round" />
+  </marker>
+  <marker id="arrowhead-start" markerWidth="8" markerHeight="5" refX="1" refY="2.5" orient="auto-start-reverse">
+    <polygon points="8 0, 0 2.5, 8 5" fill="var(--_arrow)" stroke="var(--_arrow)" stroke-width="0.75" stroke-linejoin="round" />
+  </marker>
+</defs>
+<polyline class="edge" data-from="Gov" data-to="Area" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="403.45885,76.9 403.45885,112.9 199.85113333333325,112.9 199.85113333333325,136.9" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
+<polyline class="edge" data-from="Gov" data-to="GovPop" data-style="dotted" data-arrow-start="false" data-arrow-end="true" data-label="Identifying 1:N" points="442.63618333333335,76.9 442.63618333333335,129.50000000000006 524.0609666666667,129.50000000000006 524.0609666666667,209.80000000000004" fill="none" stroke="var(--_line)" stroke-width="1" stroke-dasharray="4 4" marker-end="url(#arrowhead)" />
+<polyline class="edge" data-from="Area" data-to="Inst" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="199.85113333333328,173.8 199.85113333333328,191.8 315.1734666666666,191.8 315.1734666666666,209.8" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
+<polyline class="edge" data-from="InstType" data-to="Inst" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="331.3041333333333,173.8 331.3041333333333,191.8 315.1734666666666,191.8 315.1734666666666,209.8" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
+<polyline class="edge" data-from="Inst" data-to="ServType" data-style="solid" data-arrow-start="true" data-arrow-end="true" data-label="M:N" points="290.9774666666666,246.70000000000002 290.9774666666666,258.70000000000005 226.21596666666662,258.70000000000005 226.21596666666662,339" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" marker-start="url(#arrowhead-start)" />
+<polyline class="edge" data-from="Inst" data-to="InsServ" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="315.1734666666666,246.70000000000002 315.1734666666666,410.04999999999995 275.14629999999994,410.04999999999995 275.14629999999994,444.2" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
+<polyline class="edge" data-from="ServType" data-to="InsServ" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="226.21596666666662,375.9 226.21596666666662,410.04999999999995 275.14629999999994,410.04999999999995 275.14629999999994,444.2" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
+<polyline class="edge" data-from="InsServ" data-to="Surgery" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="275.14629999999994,481.1 275.14629999999994,482.95 442.80593333333326,482.95 442.80593333333326,537.4" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
+<polyline class="edge" data-from="SurgType" data-to="Surgery" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="450.80593333333326,481.1 450.80593333333326,509.25 473.5852666666666,509.25 473.5852666666666,537.4" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
+<polyline class="edge" data-from="SurgOut" data-to="Surgery" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="612.1523,481.1 612.1523,509.25 473.5852666666666,509.25 473.5852666666666,537.4" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
+<polyline class="edge" data-from="Inst" data-to="Student" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="339.36946666666665,246.70000000000002 339.36946666666665,282.70000000000005 363.3739666666666,282.70000000000005 363.3739666666666,294.70000000000005" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
+<polyline class="edge" data-from="Student" data-to="StudentRes" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="363.3739666666666,331.6 363.3739666666666,355.6 450.8852666666666,355.6 450.8852666666666,379.6" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
+<polyline class="edge" data-from="AcadYear" data-to="StudentRes" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="502.9779666666666,331.6 502.9779666666666,355.6 450.8852666666666,355.6 450.8852666666666,379.6" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
+<polyline class="edge" data-from="InsServ" data-to="Police" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="275.14629999999994,481.1 275.14629999999994,482.95 103.212,482.95 103.212,484.79999999999995" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
+<polyline class="edge" data-from="InsServ" data-to="Amb" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="275.14629999999994,481.1 275.14629999999994,482.95 274.679,482.95 274.679,537.4" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
+<polyline class="edge" data-from="InsServ" data-to="StatRec" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="275.14629999999994,481.1 275.14629999999994,482.95 786.8514333333333,482.95 786.8514333333333,537.4" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
+<polyline class="edge" data-from="PerfMetric" data-to="StatRec" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="797.3277999999999,481.1 797.3277999999999,521.25 836.8967666666665,521.25 836.8967666666665,537.4" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
+<polyline class="edge" data-from="RepPeriod" data-to="StatRec" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="981.0212999999999,481.1 981.0212999999999,521.25 836.8967666666665,521.25 836.8967666666665,537.4" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#arrowhead)" />
+<g class="edge-label" data-from="Gov" data-to="GovPop" data-label="Identifying 1:N">
+  <rect x="484.5609666666666" y="136.50000000000006" width="78.83200000000001" height="30.3" rx="2" ry="2" fill="var(--bg)" stroke="var(--_inner-stroke)" stroke-width="1" />
+  <text x="523.9769666666666" y="151.65000000000006" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)" dy="3.8499999999999996">Identifying 1:N</text>
+</g>
+<g class="edge-label" data-from="Inst" data-to="ServType" data-label="M:N">
+  <rect x="207.71596666666665" y="265.70000000000005" width="36.06399999999999" height="30.3" rx="2" ry="2" fill="var(--bg)" stroke="var(--_inner-stroke)" stroke-width="1" />
+  <text x="225.74796666666663" y="280.85" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)" dy="3.8499999999999996">M:N</text>
+</g>
+<g class="node" data-id="Gov" data-label="Governorate" data-shape="rectangle">
+  <rect x="364.2815166666667" y="40" width="117.53200000000001" height="36.900000000000006" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="423.0475166666667" y="58.45" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)" dy="4.55">Governorate</text>
+</g>
+<g class="node" data-id="Area" data-label="Area" data-shape="rectangle">
+  <rect x="164.05613333333326" y="136.9" width="71.59" height="36.900000000000006" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="199.85113333333328" y="155.35000000000002" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)" dy="4.55">Area</text>
+</g>
+<g class="node" data-id="GovPop" data-label="Governorate_Population (Weak Entity)" data-shape="rectangle">
+  <rect x="391.5654666666666" y="209.80000000000004" width="264.991" height="36.900000000000006" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="524.0609666666667" y="228.25000000000006" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)" dy="4.55">Governorate_Population (Weak Entity)</text>
+</g>
+<g class="node" data-id="Inst" data-label="Institution" data-shape="rectangle">
+  <rect x="266.78146666666663" y="209.8" width="96.78399999999999" height="36.900000000000006" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="315.1734666666666" y="228.25" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)" dy="4.55">Institution</text>
+</g>
+<g class="node" data-id="InstType" data-label="Institution_Type" data-shape="rectangle">
+  <rect x="263.6461333333333" y="136.9" width="135.31599999999997" height="36.900000000000006" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="331.3041333333333" y="155.35000000000002" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)" dy="4.55">Institution_Type</text>
+</g>
+<g class="node" data-id="ServType" data-label="Service_Type" data-shape="rectangle">
+  <rect x="162.2629666666666" y="339" width="127.90599999999999" height="36.900000000000006" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="226.21596666666662" y="357.45" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)" dy="4.55">Service_Type</text>
+</g>
+<g class="node" data-id="InsServ" data-label="Institution_service" data-shape="rectangle">
+  <rect x="200.07829999999996" y="444.2" width="150.136" height="36.900000000000006" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="275.14629999999994" y="462.65" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)" dy="4.55">Institution_service</text>
+</g>
+<g class="node" data-id="Surgery" data-label="Surgery" data-shape="rectangle">
+  <rect x="412.0265999999999" y="537.4" width="92.338" height="36.900000000000006" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="458.1955999999999" y="555.85" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)" dy="4.55">Surgery</text>
+</g>
+<g class="node" data-id="SurgType" data-label="Surgery_Type" data-shape="rectangle">
+  <rect x="378.2143" y="444.2" width="130.87" height="36.900000000000006" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="443.6493" y="462.65" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)" dy="4.55">Surgery_Type</text>
+</g>
+<g class="node" data-id="SurgOut" data-label="Surgery_Outcome" data-shape="rectangle">
+  <rect x="537.0843" y="444.2" width="150.13599999999997" height="36.900000000000006" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="612.1523" y="462.65" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)" dy="4.55">Surgery_Outcome</text>
+</g>
+<g class="node" data-id="Student" data-label="Student" data-shape="rectangle">
+  <rect x="320.1689666666666" y="294.70000000000005" width="86.41" height="36.900000000000006" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="363.3739666666666" y="313.15000000000003" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)" dy="4.55">Student</text>
+</g>
+<g class="node" data-id="StudentRes" data-label="Student_Result" data-shape="rectangle">
+  <rect x="385.4502666666666" y="379.6" width="130.87" height="36.900000000000006" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="450.8852666666666" y="398.05" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)" dy="4.55">Student_Result</text>
+</g>
+<g class="node" data-id="AcadYear" data-label="Academic_Year" data-shape="rectangle">
+  <rect x="434.5789666666666" y="294.70000000000005" width="136.798" height="36.900000000000006" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="502.9779666666666" y="313.15000000000003" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)" dy="4.55">Academic_Year</text>
+</g>
+<g class="node" data-id="Police" data-label="Police_Report" data-shape="rectangle">
+  <rect x="40" y="484.79999999999995" width="126.424" height="36.900000000000006" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="103.212" y="503.24999999999994" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)" dy="4.55">Police_Report</text>
+</g>
+<g class="node" data-id="Amb" data-label="Ambulance_Incident" data-shape="rectangle">
+  <rect x="194.42399999999998" y="537.4" width="160.51" height="36.900000000000006" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="274.679" y="555.85" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)" dy="4.55">Ambulance_Incident</text>
+</g>
+<g class="node" data-id="StatRec" data-label="Statistical_Record" data-shape="rectangle">
+  <rect x="736.8060999999999" y="537.4" width="150.136" height="36.900000000000006" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="811.8740999999999" y="555.85" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)" dy="4.55">Statistical_Record</text>
+</g>
+<g class="node" data-id="PerfMetric" data-label="Performance_Metric" data-shape="rectangle">
+  <rect x="715.2203" y="444.2" width="164.21499999999997" height="36.900000000000006" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="797.3277999999999" y="462.65" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)" dy="4.55">Performance_Metric</text>
+</g>
+<g class="node" data-id="RepPeriod" data-label="Reporting_Period" data-shape="rectangle">
+  <rect x="907.4352999999999" y="444.2" width="147.17200000000003" height="36.900000000000006" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="981.0212999999999" y="462.65" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)" dy="4.55">Reporting_Period</text>
+</g>
+</svg>

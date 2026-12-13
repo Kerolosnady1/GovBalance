@@ -1,0 +1,6 @@
+{
+  "GovBalance.API, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null": "D:\\ACU\\DB\\GovBalance_C#\\src\\GovBalance.API",
+  "GovBalance.Application, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null": "D:\\ACU\\DB\\GovBalance_C#\\src\\GovBalance.Application",
+  "GovBalance.Domain, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null": "D:\\ACU\\DB\\GovBalance_C#\\src\\GovBalance.Domain",
+  "GovBalance.Infrastructure, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null": "D:\\ACU\\DB\\GovBalance_C#\\src\\GovBalance.Infrastructure"
+}

@@ -1,0 +1,1500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GovBalance — Relational Schema Mapping</title>
+  <style>
+    :root {
+      --bg: #090D16;
+      --card-bg: #131C2E;
+      --card-border: #1E293B;
+      --text: #F8FAFC;
+      --text-muted: #94A3B8;
+      --pk-color: #F59E0B;
+      --pk-bg: rgba(245, 158, 11, 0.15);
+      --fk-color: #38BDF8;
+      --fk-bg: rgba(56, 189, 248, 0.15);
+      --pkfk-color: #C084FC;
+      --pkfk-bg: rgba(192, 132, 252, 0.15);
+      --accent-geo: #0284C7;
+      --accent-inst: #2563EB;
+      --accent-edu: #7C3AED;
+      --accent-health: #059669;
+      --accent-emerg: #DC2626;
+      --accent-perf: #D97706;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 24px;
+    }
+
+    header {
+      background: linear-gradient(135deg, #1E293B 0%, #0F172A 100%);
+      border: 1px solid #334155;
+      border-radius: 14px;
+      padding: 24px 32px;
+      margin-bottom: 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5);
+    }
+
+    .header-title h1 {
+      font-size: 1.75rem;
+      font-weight: 700;
+      color: #FFFFFF;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .header-title p {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      margin-top: 4px;
+    }
+
+    .header-badges {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    .badge-primary { background: #1E3A8A; color: #93C5FD; border: 1px solid #3B82F6; }
+    .badge-secondary { background: #374151; color: #E5E7EB; border: 1px solid #4B5563; }
+    .badge-success { background: #064E3B; color: #6EE7B7; border: 1px solid #10B981; }
+
+    /* Controls bar */
+    .controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .search-box {
+      position: relative;
+      flex: 1;
+      max-width: 400px;
+    }
+
+    .search-box input {
+      width: 100%;
+      padding: 10px 16px;
+      background: var(--card-bg);
+      border: 1px solid #334155;
+      border-radius: 8px;
+      color: #FFF;
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .search-box input:focus {
+      border-color: #38BDF8;
+    }
+
+    .tab-buttons {
+      display: flex;
+      gap: 8px;
+      background: #111827;
+      padding: 4px;
+      border-radius: 10px;
+      border: 1px solid #1F2937;
+    }
+
+    .tab-btn {
+      padding: 8px 18px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.9rem;
+      transition: all 0.2s;
+    }
+
+    .tab-btn.active {
+      background: #2563EB;
+      color: #FFF;
+      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.4);
+    }
+
+    .action-btn {
+      padding: 8px 16px;
+      background: #1E293B;
+      color: #F8FAFC;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.9rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: background 0.2s;
+      text-decoration: none;
+    }
+
+    .action-btn:hover {
+      background: #334155;
+    }
+
+    /* Content Views */
+    .tab-view {
+      display: none;
+    }
+
+    .tab-view.active {
+      display: block;
+    }
+
+    /* Module Section */
+    .module-group {
+      margin-bottom: 32px;
+    }
+
+    .module-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+      padding-bottom: 8px;
+      border-bottom: 2px solid;
+    }
+
+    .module-header h2 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .module-geo { border-color: var(--accent-geo); color: var(--accent-geo); }
+    .module-inst { border-color: var(--accent-inst); color: var(--accent-inst); }
+    .module-edu { border-color: var(--accent-edu); color: var(--accent-edu); }
+    .module-health { border-color: var(--accent-health); color: var(--accent-health); }
+    .module-emerg { border-color: var(--accent-emerg); color: var(--accent-emerg); }
+    .module-perf { border-color: var(--accent-perf); color: var(--accent-perf); }
+
+    /* Tables Grid */
+    .tables-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 20px;
+    }
+
+    /* Table Card */
+    .table-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+      transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
+    }
+
+    .table-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 25px rgba(0, 0, 0, 0.45);
+      border-color: #38BDF8;
+    }
+
+    .table-card.highlight {
+      border-color: #F59E0B !important;
+      box-shadow: 0 0 20px rgba(245, 158, 11, 0.5) !important;
+    }
+
+    .table-header {
+      padding: 12px 18px;
+      font-weight: 700;
+      font-size: 1.05rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: #FFF;
+    }
+
+    .card-geo .table-header { background: var(--accent-geo); }
+    .card-inst .table-header { background: var(--accent-inst); }
+    .card-edu .table-header { background: var(--accent-edu); }
+    .card-health .table-header { background: var(--accent-health); }
+    .card-emerg .table-header { background: var(--accent-emerg); }
+    .card-perf .table-header { background: var(--accent-perf); }
+
+    .table-header .table-tag {
+      font-size: 0.75rem;
+      background: rgba(0,0,0,0.25);
+      padding: 2px 8px;
+      border-radius: 10px;
+      text-transform: uppercase;
+    }
+
+    .columns-list {
+      list-style: none;
+      padding: 8px 0;
+    }
+
+    .column-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 18px;
+      font-size: 0.9rem;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+      transition: background 0.15s;
+    }
+
+    .column-item:last-child {
+      border-bottom: none;
+    }
+
+    .column-item:hover {
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .col-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .col-name {
+      color: #E2E8F0;
+    }
+
+    .col-pk .col-name {
+      font-weight: 700;
+      color: #FFF;
+      text-decoration: underline;
+      text-decoration-color: var(--pk-color);
+      text-underline-offset: 3px;
+    }
+
+    .col-partial .col-name {
+      text-decoration-style: dashed;
+      text-decoration-color: #FCD34D;
+    }
+
+    .tag-pk {
+      font-size: 0.7rem;
+      font-weight: 700;
+      background: var(--pk-bg);
+      color: var(--pk-color);
+      border: 1px solid var(--pk-color);
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+
+    .tag-fk {
+      font-size: 0.7rem;
+      font-weight: 700;
+      background: var(--fk-bg);
+      color: var(--fk-color);
+      border: 1px solid var(--fk-color);
+      padding: 2px 6px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    .tag-pkfk {
+      font-size: 0.7rem;
+      font-weight: 700;
+      background: var(--pkfk-bg);
+      color: var(--pkfk-color);
+      border: 1px solid var(--pkfk-color);
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+
+    .ref-link {
+      font-size: 0.75rem;
+      color: #38BDF8;
+      font-style: italic;
+      cursor: pointer;
+      text-decoration: none;
+    }
+
+    .ref-link:hover {
+      text-decoration: underline;
+    }
+
+    /* Tab 2: Academic Mapping Format */
+    .lab-mapping-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 18px;
+    }
+
+    .lab-box {
+      background: #111827;
+      border: 1px solid #1F2937;
+      border-radius: 10px;
+      padding: 16px 20px;
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    }
+
+    .lab-box-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: #38BDF8;
+      margin-bottom: 12px;
+      border-bottom: 1px solid #374151;
+      padding-bottom: 6px;
+    }
+
+    .lab-col-line {
+      display: flex;
+      justify-content: space-between;
+      padding: 4px 0;
+      font-size: 0.88rem;
+    }
+
+    .lab-col-tags {
+      font-weight: 700;
+      font-size: 0.8rem;
+    }
+
+    .tag-text-pk { color: var(--pk-color); }
+    .tag-text-fk { color: var(--fk-color); }
+
+    /* Tab 3: Table Styles */
+    .matrix-table {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--card-bg);
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid #1E293B;
+    }
+
+    .matrix-table th, .matrix-table td {
+      padding: 12px 18px;
+      text-align: left;
+      font-size: 0.9rem;
+      border-bottom: 1px solid #1E293B;
+    }
+
+    .matrix-table th {
+      background: #1E293B;
+      color: #F8FAFC;
+      font-weight: 700;
+      text-transform: uppercase;
+      font-size: 0.8rem;
+      letter-spacing: 0.05em;
+    }
+
+    .matrix-table tr:hover {
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    /* Tab 4: SQL Code */
+    .code-container {
+      position: relative;
+      background: #0B0F19;
+      border: 1px solid #1E293B;
+      border-radius: 12px;
+      padding: 20px;
+      overflow-x: auto;
+    }
+
+    .copy-btn {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      padding: 6px 14px;
+      background: #2563EB;
+      color: #FFF;
+      border: none;
+      border-radius: 6px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 0.85rem;
+    }
+
+    .copy-btn:hover {
+      background: #1D4ED8;
+    }
+
+    pre {
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+      font-size: 0.9rem;
+      color: #E2E8F0;
+      line-height: 1.6;
+    }
+
+    .sql-kw { color: #F472B6; font-weight: 600; }
+    .sql-tbl { color: #38BDF8; font-weight: 600; }
+    .sql-col { color: #E2E8F0; }
+    .sql-type { color: #34D399; }
+    .sql-comment { color: #64748B; font-style: italic; }
+
+    /* Footer */
+    footer {
+      margin-top: 40px;
+      padding-top: 20px;
+      border-top: 1px solid #1E293B;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+    }
+
+    @media print {
+      body { background: #FFF; color: #000; padding: 0; }
+      header { background: none; border: 1px solid #CCC; color: #000; box-shadow: none; }
+      .controls, .tab-buttons, .action-btn { display: none; }
+      .table-card { border: 1px solid #CCC; break-inside: avoid; box-shadow: none; }
+      .table-header { color: #000 !important; background: #EEE !important; }
+      .col-name { color: #000 !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="header-title">
+      <h1>GovBalance Database System</h1>
+      <p>Relational Schema Mapping from ERD | Course: DataBase 1 (ACU)</p>
+    </div>
+    <div class="header-badges">
+      <span class="badge badge-primary">18 Entities / Tables</span>
+      <span class="badge badge-secondary">17 Foreign Key Constraints</span>
+      <span class="badge badge-success">3NF Normalized Design</span>
+    </div>
+  </header>
+
+  <div class="controls">
+    <div class="search-box">
+      <input type="text" id="searchInput" placeholder="Search tables or attributes (e.g. Surgery, Ins_ID)..." onkeyup="filterTables()">
+    </div>
+    <div class="tab-buttons">
+      <button class="tab-btn active" onclick="switchTab('diagramTab')">Visual Schema</button>
+      <button class="tab-btn" onclick="switchTab('labTab')">Lab 5 Format</button>
+      <button class="tab-btn" onclick="switchTab('matrixTab')">FK Integrity Matrix</button>
+      <button class="tab-btn" onclick="switchTab('sqlTab')">SQL DDL</button>
+    </div>
+    <div>
+      <a href="ERD_Relational_Mapping.png" download="ERD_Relational_Mapping.png" class="action-btn">
+        <span>Download High-Res PNG</span>
+      </a>
+      <button onclick="window.print()" class="action-btn">
+        <span>Print / PDF</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- TAB 1: VISUAL RELATIONAL SCHEMA -->
+  <div id="diagramTab" class="tab-view active">
+
+    <!-- 1. Administrative & Geography -->
+    <div class="module-group">
+      <div class="module-header module-geo">
+        <h2>Administrative & Geography Module</h2>
+      </div>
+      <div class="tables-grid">
+        <!-- Governorate -->
+        <div class="table-card card-geo" id="tbl-Governorate">
+          <div class="table-header">
+            <span>Governorate</span>
+            <span class="table-tag">Strong Entity</span>
+          </div>
+          <ul class="columns-list">
+            <li class="column-item col-pk">
+              <div class="col-left"><span class="tag-pk">PK</span><span class="col-name">G_id</span></div>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="col-name">G_Name</span></div>
+            </li>
+          </ul>
+        </div>
+
+        <!-- Governorate_Population -->
+        <div class="table-card card-geo" id="tbl-Governorate_Population" style="border: 2px dashed #F59E0B;">
+          <div class="table-header" style="background: #0284C7;">
+            <span>Governorate_Population</span>
+            <span class="table-tag" style="background:#B45309;">Weak Entity</span>
+          </div>
+          <ul class="columns-list">
+            <li class="column-item col-pk">
+              <div class="col-left"><span class="tag-pkfk">PK/FK</span><span class="col-name">G_id</span></div>
+              <a class="ref-link" onclick="highlightTable('tbl-Governorate')">&rarr; Governorate(G_id)</a>
+            </li>
+            <li class="column-item col-pk col-partial">
+              <div class="col-left"><span class="tag-pk">PK</span><span class="col-name">Population_Year</span></div>
+              <span style="font-size: 0.75rem; color:#FCD34D;">(Partial Key)</span>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="col-name">Population_Count</span></div>
+            </li>
+          </ul>
+        </div>
+
+        <!-- Area -->
+        <div class="table-card card-geo" id="tbl-Area">
+          <div class="table-header">
+            <span>Area</span>
+            <span class="table-tag">Strong Entity</span>
+          </div>
+          <ul class="columns-list">
+            <li class="column-item col-pk">
+              <div class="col-left"><span class="tag-pk">PK</span><span class="col-name">Area_ID</span></div>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="col-name">A_Name</span></div>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="tag-fk">FK</span><span class="col-name">G_id</span></div>
+              <a class="ref-link" onclick="highlightTable('tbl-Governorate')">&rarr; Governorate(G_id)</a>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. Institutional Core & Services -->
+    <div class="module-group">
+      <div class="module-header module-inst">
+        <h2>Institutional Core & Services Module</h2>
+      </div>
+      <div class="tables-grid">
+        <!-- Institution_Type -->
+        <div class="table-card card-inst" id="tbl-Institution_Type">
+          <div class="table-header">
+            <span>Institution_Type</span>
+            <span class="table-tag">Lookup</span>
+          </div>
+          <ul class="columns-list">
+            <li class="column-item col-pk">
+              <div class="col-left"><span class="tag-pk">PK</span><span class="col-name">Ins_T_ID</span></div>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="col-name">Ins_T_Name</span></div>
+            </li>
+          </ul>
+        </div>
+
+        <!-- Institution -->
+        <div class="table-card card-inst" id="tbl-Institution">
+          <div class="table-header">
+            <span>Institution</span>
+            <span class="table-tag">Core Entity</span>
+          </div>
+          <ul class="columns-list">
+            <li class="column-item col-pk">
+              <div class="col-left"><span class="tag-pk">PK</span><span class="col-name">Ins_ID</span></div>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="col-name">Ins_Name</span></div>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="col-name">Address</span></div>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="col-name">Establishment_Date</span></div>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="tag-fk">FK</span><span class="col-name">Area_ID</span></div>
+              <a class="ref-link" onclick="highlightTable('tbl-Area')">&rarr; Area(Area_ID)</a>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="tag-fk">FK</span><span class="col-name">InstitutionTypeID</span></div>
+              <a class="ref-link" onclick="highlightTable('tbl-Institution_Type')">&rarr; Institution_Type(Ins_T_ID)</a>
+            </li>
+          </ul>
+        </div>
+
+        <!-- Service_Type -->
+        <div class="table-card card-inst" id="tbl-Service_Type">
+          <div class="table-header">
+            <span>Service_Type</span>
+            <span class="table-tag">Catalog</span>
+          </div>
+          <ul class="columns-list">
+            <li class="column-item col-pk">
+              <div class="col-left"><span class="tag-pk">PK</span><span class="col-name">Service_Type_ID</span></div>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="col-name">Service_Name</span></div>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="col-name">Service_Category</span></div>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="col-name">Description</span></div>
+            </li>
+          </ul>
+        </div>
+
+        <!-- Institution_service -->
+        <div class="table-card card-inst" id="tbl-Institution_service">
+          <div class="table-header" style="background:#1D4ED8;">
+            <span>Institution_service</span>
+            <span class="table-tag" style="background:#4338CA;">Associative M:N</span>
+          </div>
+          <ul class="columns-list">
+            <li class="column-item col-pk">
+              <div class="col-left"><span class="tag-pk">PK</span><span class="col-name">Ins_S_ID</span></div>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="tag-fk">FK</span><span class="col-name">Ins_ID</span></div>
+              <a class="ref-link" onclick="highlightTable('tbl-Institution')">&rarr; Institution(Ins_ID)</a>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="tag-fk">FK</span><span class="col-name">ServiceTypeID</span></div>
+              <a class="ref-link" onclick="highlightTable('tbl-Service_Type')">&rarr; Service_Type(Service_Type_ID)</a>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. Academic Tracking -->
+    <div class="module-group">
+      <div class="module-header module-edu">
+        <h2>Academic Tracking Module</h2>
+      </div>
+      <div class="tables-grid">
+        <!-- Student -->
+        <div class="table-card card-edu" id="tbl-Student">
+          <div class="table-header">
+            <span>Student</span>
+            <span class="table-tag">Education</span>
+          </div>
+          <ul class="columns-list">
+            <li class="column-item col-pk">
+              <div class="col-left"><span class="tag-pk">PK</span><span class="col-name">Student_ID</span></div>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="col-name">Student_Code</span></div>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="col-name">Student_Name</span></div>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="tag-fk">FK</span><span class="col-name">Ins_ID</span></div>
+              <a class="ref-link" onclick="highlightTable('tbl-Institution')">&rarr; Institution(Ins_ID)</a>
+            </li>
+          </ul>
+        </div>
+
+        <!-- Academic_Year -->
+        <div class="table-card card-edu" id="tbl-Academic_Year">
+          <div class="table-header">
+            <span>Academic_Year</span>
+            <span class="table-tag">Period</span>
+          </div>
+          <ul class="columns-list">
+            <li class="column-item col-pk">
+              <div class="col-left"><span class="tag-pk">PK</span><span class="col-name">A_Year_ID</span></div>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="col-name">Year_Name</span></div>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="col-name">StartDate</span></div>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="col-name">EndDate</span></div>
+            </li>
+          </ul>
+        </div>
+
+        <!-- Student_Result -->
+        <div class="table-card card-edu" id="tbl-Student_Result">
+          <div class="table-header">
+            <span>Student_Result</span>
+            <span class="table-tag">Performance</span>
+          </div>
+          <ul class="columns-list">
+            <li class="column-item col-pk">
+              <div class="col-left"><span class="tag-pk">PK</span><span class="col-name">S_R_ID</span></div>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="col-name">Total_Score</span></div>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="col-name">ResultStatus</span></div>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="tag-fk">FK</span><span class="col-name">Student_ID</span></div>
+              <a class="ref-link" onclick="highlightTable('tbl-Student')">&rarr; Student(Student_ID)</a>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="tag-fk">FK</span><span class="col-name">Academic_Year_ID</span></div>
+              <a class="ref-link" onclick="highlightTable('tbl-Academic_Year')">&rarr; Academic_Year(A_Year_ID)</a>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. Healthcare & Surgery -->
+    <div class="module-group">
+      <div class="module-header module-health">
+        <h2>Healthcare & Surgery Module</h2>
+      </div>
+      <div class="tables-grid">
+        <!-- Surgery_Type -->
+        <div class="table-card card-health" id="tbl-Surgery_Type">
+          <div class="table-header">
+            <span>Surgery_Type</span>
+            <span class="table-tag">Lookup</span>
+          </div>
+          <ul class="columns-list">
+            <li class="column-item col-pk">
+              <div class="col-left"><span class="tag-pk">PK</span><span class="col-name">SurgeryTypeID</span></div>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="col-name">SurgeryTypeName</span></div>
+            </li>
+          </ul>
+        </div>
+
+        <!-- Surgery_Outcome -->
+        <div class="table-card card-health" id="tbl-Surgery_Outcome">
+          <div class="table-header">
+            <span>Surgery_Outcome</span>
+            <span class="table-tag">Lookup</span>
+          </div>
+          <ul class="columns-list">
+            <li class="column-item col-pk">
+              <div class="col-left"><span class="tag-pk">PK</span><span class="col-name">OutcomeID</span></div>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="col-name">OutcomeName</span></div>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="col-name">Description</span></div>
+            </li>
+          </ul>
+        </div>
+
+        <!-- Surgery -->
+        <div class="table-card card-health" id="tbl-Surgery">
+          <div class="table-header">
+            <span>Surgery</span>
+            <span class="table-tag">Clinical Log</span>
+          </div>
+          <ul class="columns-list">
+            <li class="column-item col-pk">
+              <div class="col-left"><span class="tag-pk">PK</span><span class="col-name">SurgeryID</span></div>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="col-name">SurgeryDate</span></div>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="tag-fk">FK</span><span class="col-name">Ins_S_ID</span></div>
+              <a class="ref-link" onclick="highlightTable('tbl-Institution_service')">&rarr; Institution_service(Ins_S_ID)</a>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="tag-fk">FK</span><span class="col-name">SurgeryTypeID</span></div>
+              <a class="ref-link" onclick="highlightTable('tbl-Surgery_Type')">&rarr; Surgery_Type(SurgeryTypeID)</a>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="tag-fk">FK</span><span class="col-name">OutcomeID</span></div>
+              <a class="ref-link" onclick="highlightTable('tbl-Surgery_Outcome')">&rarr; Surgery_Outcome(OutcomeID)</a>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- 5. Public Safety & Emergency -->
+    <div class="module-group">
+      <div class="module-header module-emerg">
+        <h2>Public Safety & Emergency Module</h2>
+      </div>
+      <div class="tables-grid">
+        <!-- Police_Report -->
+        <div class="table-card card-emerg" id="tbl-Police_Report">
+          <div class="table-header">
+            <span>Police_Report</span>
+            <span class="table-tag">Incident</span>
+          </div>
+          <ul class="columns-list">
+            <li class="column-item col-pk">
+              <div class="col-left"><span class="tag-pk">PK</span><span class="col-name">PoliceReport_ID</span></div>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="col-name">ReportDate</span></div>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="col-name">ReportCategory</span></div>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="col-name">ReportStatus</span></div>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="tag-fk">FK</span><span class="col-name">Ins_S_ID</span></div>
+              <a class="ref-link" onclick="highlightTable('tbl-Institution_service')">&rarr; Institution_service(Ins_S_ID)</a>
+            </li>
+          </ul>
+        </div>
+
+        <!-- Ambulance_Incident -->
+        <div class="table-card card-emerg" id="tbl-Ambulance_Incident">
+          <div class="table-header">
+            <span>Ambulance_Incident</span>
+            <span class="table-tag">Emergency</span>
+          </div>
+          <ul class="columns-list">
+            <li class="column-item col-pk">
+              <div class="col-left"><span class="tag-pk">PK</span><span class="col-name">Incident_ID</span></div>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="col-name">IncidentDate</span></div>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="col-name">IncidentType</span></div>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="col-name">ResponseTime_Minutes</span></div>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="col-name">IncidentStatus</span></div>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="tag-fk">FK</span><span class="col-name">Ins_S_ID</span></div>
+              <a class="ref-link" onclick="highlightTable('tbl-Institution_service')">&rarr; Institution_service(Ins_S_ID)</a>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- 6. Performance Benchmarking -->
+    <div class="module-group">
+      <div class="module-header module-perf">
+        <h2>Performance Benchmarking Module</h2>
+      </div>
+      <div class="tables-grid">
+        <!-- Performance_Metric -->
+        <div class="table-card card-perf" id="tbl-Performance_Metric">
+          <div class="table-header">
+            <span>Performance_Metric</span>
+            <span class="table-tag">KPI</span>
+          </div>
+          <ul class="columns-list">
+            <li class="column-item col-pk">
+              <div class="col-left"><span class="tag-pk">PK</span><span class="col-name">Metric_ID</span></div>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="col-name">Metric_Name</span></div>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="col-name">Performance</span></div>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="col-name">UnitOfMeasure</span></div>
+            </li>
+          </ul>
+        </div>
+
+        <!-- Reporting_Period -->
+        <div class="table-card card-perf" id="tbl-Reporting_Period">
+          <div class="table-header">
+            <span>Reporting_Period</span>
+            <span class="table-tag">Temporal</span>
+          </div>
+          <ul class="columns-list">
+            <li class="column-item col-pk">
+              <div class="col-left"><span class="tag-pk">PK</span><span class="col-name">Period_ID</span></div>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="col-name">Period_Name</span></div>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="col-name">Start_Date</span></div>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="col-name">End_Date</span></div>
+            </li>
+          </ul>
+        </div>
+
+        <!-- Statistical_Record -->
+        <div class="table-card card-perf" id="tbl-Statistical_Record">
+          <div class="table-header">
+            <span>Statistical_Record</span>
+            <span class="table-tag">Fact Table</span>
+          </div>
+          <ul class="columns-list">
+            <li class="column-item col-pk">
+              <div class="col-left"><span class="tag-pk">PK</span><span class="col-name">Record_ID</span></div>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="col-name">Metric_Value</span></div>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="tag-fk">FK</span><span class="col-name">Ins_S_ID</span></div>
+              <a class="ref-link" onclick="highlightTable('tbl-Institution_service')">&rarr; Institution_service(Ins_S_ID)</a>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="tag-fk">FK</span><span class="col-name">Metric_ID</span></div>
+              <a class="ref-link" onclick="highlightTable('tbl-Performance_Metric')">&rarr; Performance_Metric(Metric_ID)</a>
+            </li>
+            <li class="column-item">
+              <div class="col-left"><span class="tag-fk">FK</span><span class="col-name">Period_id</span></div>
+              <a class="ref-link" onclick="highlightTable('tbl-Reporting_Period')">&rarr; Reporting_Period(Period_ID)</a>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- TAB 2: LAB 5 ACADEMIC FORMAT -->
+  <div id="labTab" class="tab-view">
+    <div class="lab-mapping-grid">
+      <!-- Governorate -->
+      <div class="lab-box">
+        <div class="lab-box-title">GOVERNORATE</div>
+        <div class="lab-col-line"><span>G_id</span><span class="lab-col-tags tag-text-pk">PK</span></div>
+        <div class="lab-col-line"><span>G_Name</span><span></span></div>
+      </div>
+
+      <!-- Area -->
+      <div class="lab-box">
+        <div class="lab-box-title">AREA</div>
+        <div class="lab-col-line"><span>Area_ID</span><span class="lab-col-tags tag-text-pk">PK</span></div>
+        <div class="lab-col-line"><span>A_Name</span><span></span></div>
+        <div class="lab-col-line"><span>G_id</span><span class="lab-col-tags tag-text-fk">FK</span></div>
+      </div>
+
+      <!-- Governorate_Population -->
+      <div class="lab-box" style="border: 1px dashed #F59E0B;">
+        <div class="lab-box-title" style="color: #F59E0B;">GOVERNORATE_POPULATION (Weak)</div>
+        <div class="lab-col-line"><span>G_id</span><span class="lab-col-tags tag-text-pk">FK PK</span></div>
+        <div class="lab-col-line"><span>Population_Year</span><span class="lab-col-tags tag-text-pk">PK (Partial)</span></div>
+        <div class="lab-col-line"><span>Population_Count</span><span></span></div>
+      </div>
+
+      <!-- Institution_Type -->
+      <div class="lab-box">
+        <div class="lab-box-title">INSTITUTION_TYPE</div>
+        <div class="lab-col-line"><span>Ins_T_ID</span><span class="lab-col-tags tag-text-pk">PK</span></div>
+        <div class="lab-col-line"><span>Ins_T_Name</span><span></span></div>
+      </div>
+
+      <!-- Institution -->
+      <div class="lab-box">
+        <div class="lab-box-title">INSTITUTION</div>
+        <div class="lab-col-line"><span>Ins_ID</span><span class="lab-col-tags tag-text-pk">PK</span></div>
+        <div class="lab-col-line"><span>Ins_Name</span><span></span></div>
+        <div class="lab-col-line"><span>Address</span><span></span></div>
+        <div class="lab-col-line"><span>Establishment_Date</span><span></span></div>
+        <div class="lab-col-line"><span>Area_ID</span><span class="lab-col-tags tag-text-fk">FK</span></div>
+        <div class="lab-col-line"><span>InstitutionTypeID</span><span class="lab-col-tags tag-text-fk">FK</span></div>
+      </div>
+
+      <!-- Service_Type -->
+      <div class="lab-box">
+        <div class="lab-box-title">SERVICE_TYPE</div>
+        <div class="lab-col-line"><span>Service_Type_ID</span><span class="lab-col-tags tag-text-pk">PK</span></div>
+        <div class="lab-col-line"><span>Service_Name</span><span></span></div>
+        <div class="lab-col-line"><span>Service_Category</span><span></span></div>
+        <div class="lab-col-line"><span>Description</span><span></span></div>
+      </div>
+
+      <!-- Institution_service -->
+      <div class="lab-box">
+        <div class="lab-box-title">INSTITUTION_SERVICE</div>
+        <div class="lab-col-line"><span>Ins_S_ID</span><span class="lab-col-tags tag-text-pk">PK</span></div>
+        <div class="lab-col-line"><span>Ins_ID</span><span class="lab-col-tags tag-text-fk">FK</span></div>
+        <div class="lab-col-line"><span>ServiceTypeID</span><span class="lab-col-tags tag-text-fk">FK</span></div>
+      </div>
+
+      <!-- Student -->
+      <div class="lab-box">
+        <div class="lab-box-title">STUDENT</div>
+        <div class="lab-col-line"><span>Student_ID</span><span class="lab-col-tags tag-text-pk">PK</span></div>
+        <div class="lab-col-line"><span>Student_Code</span><span></span></div>
+        <div class="lab-col-line"><span>Student_Name</span><span></span></div>
+        <div class="lab-col-line"><span>Ins_ID</span><span class="lab-col-tags tag-text-fk">FK</span></div>
+      </div>
+
+      <!-- Academic_Year -->
+      <div class="lab-box">
+        <div class="lab-box-title">ACADEMIC_YEAR</div>
+        <div class="lab-col-line"><span>A_Year_ID</span><span class="lab-col-tags tag-text-pk">PK</span></div>
+        <div class="lab-col-line"><span>Year_Name</span><span></span></div>
+        <div class="lab-col-line"><span>StartDate</span><span></span></div>
+        <div class="lab-col-line"><span>EndDate</span><span></span></div>
+      </div>
+
+      <!-- Student_Result -->
+      <div class="lab-box">
+        <div class="lab-box-title">STUDENT_RESULT</div>
+        <div class="lab-col-line"><span>S_R_ID</span><span class="lab-col-tags tag-text-pk">PK</span></div>
+        <div class="lab-col-line"><span>Total_Score</span><span></span></div>
+        <div class="lab-col-line"><span>ResultStatus</span><span></span></div>
+        <div class="lab-col-line"><span>Student_ID</span><span class="lab-col-tags tag-text-fk">FK</span></div>
+        <div class="lab-col-line"><span>Academic_Year_ID</span><span class="lab-col-tags tag-text-fk">FK</span></div>
+      </div>
+
+      <!-- Surgery_Type -->
+      <div class="lab-box">
+        <div class="lab-box-title">SURGERY_TYPE</div>
+        <div class="lab-col-line"><span>SurgeryTypeID</span><span class="lab-col-tags tag-text-pk">PK</span></div>
+        <div class="lab-col-line"><span>SurgeryTypeName</span><span></span></div>
+      </div>
+
+      <!-- Surgery_Outcome -->
+      <div class="lab-box">
+        <div class="lab-box-title">SURGERY_OUTCOME</div>
+        <div class="lab-col-line"><span>OutcomeID</span><span class="lab-col-tags tag-text-pk">PK</span></div>
+        <div class="lab-col-line"><span>OutcomeName</span><span></span></div>
+        <div class="lab-col-line"><span>Description</span><span></span></div>
+      </div>
+
+      <!-- Surgery -->
+      <div class="lab-box">
+        <div class="lab-box-title">SURGERY</div>
+        <div class="lab-col-line"><span>SurgeryID</span><span class="lab-col-tags tag-text-pk">PK</span></div>
+        <div class="lab-col-line"><span>SurgeryDate</span><span></span></div>
+        <div class="lab-col-line"><span>Ins_S_ID</span><span class="lab-col-tags tag-text-fk">FK</span></div>
+        <div class="lab-col-line"><span>SurgeryTypeID</span><span class="lab-col-tags tag-text-fk">FK</span></div>
+        <div class="lab-col-line"><span>OutcomeID</span><span class="lab-col-tags tag-text-fk">FK</span></div>
+      </div>
+
+      <!-- Police_Report -->
+      <div class="lab-box">
+        <div class="lab-box-title">POLICE_REPORT</div>
+        <div class="lab-col-line"><span>PoliceReport_ID</span><span class="lab-col-tags tag-text-pk">PK</span></div>
+        <div class="lab-col-line"><span>ReportDate</span><span></span></div>
+        <div class="lab-col-line"><span>ReportCategory</span><span></span></div>
+        <div class="lab-col-line"><span>ReportStatus</span><span></span></div>
+        <div class="lab-col-line"><span>Ins_S_ID</span><span class="lab-col-tags tag-text-fk">FK</span></div>
+      </div>
+
+      <!-- Ambulance_Incident -->
+      <div class="lab-box">
+        <div class="lab-box-title">AMBULANCE_INCIDENT</div>
+        <div class="lab-col-line"><span>Incident_ID</span><span class="lab-col-tags tag-text-pk">PK</span></div>
+        <div class="lab-col-line"><span>IncidentDate</span><span></span></div>
+        <div class="lab-col-line"><span>IncidentType</span><span></span></div>
+        <div class="lab-col-line"><span>ResponseTime_Minutes</span><span></span></div>
+        <div class="lab-col-line"><span>IncidentStatus</span><span></span></div>
+        <div class="lab-col-line"><span>Ins_S_ID</span><span class="lab-col-tags tag-text-fk">FK</span></div>
+      </div>
+
+      <!-- Performance_Metric -->
+      <div class="lab-box">
+        <div class="lab-box-title">PERFORMANCE_METRIC</div>
+        <div class="lab-col-line"><span>Metric_ID</span><span class="lab-col-tags tag-text-pk">PK</span></div>
+        <div class="lab-col-line"><span>Metric_Name</span><span></span></div>
+        <div class="lab-col-line"><span>Performance</span><span></span></div>
+        <div class="lab-col-line"><span>UnitOfMeasure</span><span></span></div>
+      </div>
+
+      <!-- Reporting_Period -->
+      <div class="lab-box">
+        <div class="lab-box-title">REPORTING_PERIOD</div>
+        <div class="lab-col-line"><span>Period_ID</span><span class="lab-col-tags tag-text-pk">PK</span></div>
+        <div class="lab-col-line"><span>Period_Name</span><span></span></div>
+        <div class="lab-col-line"><span>Start_Date</span><span></span></div>
+        <div class="lab-col-line"><span>End_Date</span><span></span></div>
+      </div>
+
+      <!-- Statistical_Record -->
+      <div class="lab-box">
+        <div class="lab-box-title">STATISTICAL_RECORD</div>
+        <div class="lab-col-line"><span>Record_ID</span><span class="lab-col-tags tag-text-pk">PK</span></div>
+        <div class="lab-col-line"><span>Metric_Value</span><span></span></div>
+        <div class="lab-col-line"><span>Ins_S_ID</span><span class="lab-col-tags tag-text-fk">FK</span></div>
+        <div class="lab-col-line"><span>Metric_ID</span><span class="lab-col-tags tag-text-fk">FK</span></div>
+        <div class="lab-col-line"><span>Period_id</span><span class="lab-col-tags tag-text-fk">FK</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 3: REFERENTIAL INTEGRITY MATRIX -->
+  <div id="matrixTab" class="tab-view">
+    <table class="matrix-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Child Table (Many Side)</th>
+          <th>Foreign Key Column</th>
+          <th>Referenced Parent Table (One Side)</th>
+          <th>Referenced Primary Key</th>
+          <th>Cardinality & ERD Relationship</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>1</td>
+          <td><strong>Area</strong></td>
+          <td><code>G_id</code></td>
+          <td><strong>Governorate</strong></td>
+          <td><code>G_id</code></td>
+          <td>1:N (&lt;contains&gt;)</td>
+        </tr>
+        <tr>
+          <td>2</td>
+          <td><strong>Governorate_Population</strong></td>
+          <td><code>G_id</code></td>
+          <td><strong>Governorate</strong></td>
+          <td><code>G_id</code></td>
+          <td>1:N Identifying (&lt;has_record&gt;)</td>
+        </tr>
+        <tr>
+          <td>3</td>
+          <td><strong>Institution</strong></td>
+          <td><code>Area_ID</code></td>
+          <td><strong>Area</strong></td>
+          <td><code>Area_ID</code></td>
+          <td>1:N (&lt;contains&gt;)</td>
+        </tr>
+        <tr>
+          <td>4</td>
+          <td><strong>Institution</strong></td>
+          <td><code>InstitutionTypeID</code></td>
+          <td><strong>Institution_Type</strong></td>
+          <td><code>Ins_T_ID</code></td>
+          <td>1:N (&lt;classifies&gt;)</td>
+        </tr>
+        <tr>
+          <td>5</td>
+          <td><strong>Institution_service</strong></td>
+          <td><code>Ins_ID</code></td>
+          <td><strong>Institution</strong></td>
+          <td><code>Ins_ID</code></td>
+          <td>1:N (&lt;provides&gt;)</td>
+        </tr>
+        <tr>
+          <td>6</td>
+          <td><strong>Institution_service</strong></td>
+          <td><code>ServiceTypeID</code></td>
+          <td><strong>Service_Type</strong></td>
+          <td><code>Service_Type_ID</code></td>
+          <td>1:N (&lt;defines&gt;)</td>
+        </tr>
+        <tr>
+          <td>7</td>
+          <td><strong>Student</strong></td>
+          <td><code>Ins_ID</code></td>
+          <td><strong>Institution</strong></td>
+          <td><code>Ins_ID</code></td>
+          <td>1:N (&lt;enrolls&gt;)</td>
+        </tr>
+        <tr>
+          <td>8</td>
+          <td><strong>Student_Result</strong></td>
+          <td><code>Student_ID</code></td>
+          <td><strong>Student</strong></td>
+          <td><code>Student_ID</code></td>
+          <td>1:N (&lt;receives&gt;)</td>
+        </tr>
+        <tr>
+          <td>9</td>
+          <td><strong>Student_Result</strong></td>
+          <td><code>Academic_Year_ID</code></td>
+          <td><strong>Academic_Year</strong></td>
+          <td><code>A_Year_ID</code></td>
+          <td>1:N (&lt;contains&gt;)</td>
+        </tr>
+        <tr>
+          <td>10</td>
+          <td><strong>Surgery</strong></td>
+          <td><code>Ins_S_ID</code></td>
+          <td><strong>Institution_service</strong></td>
+          <td><code>Ins_S_ID</code></td>
+          <td>1:N (&lt;records&gt;)</td>
+        </tr>
+        <tr>
+          <td>11</td>
+          <td><strong>Surgery</strong></td>
+          <td><code>SurgeryTypeID</code></td>
+          <td><strong>Surgery_Type</strong></td>
+          <td><code>SurgeryTypeID</code></td>
+          <td>1:N (&lt;classifies&gt;)</td>
+        </tr>
+        <tr>
+          <td>12</td>
+          <td><strong>Surgery</strong></td>
+          <td><code>OutcomeID</code></td>
+          <td><strong>Surgery_Outcome</strong></td>
+          <td><code>OutcomeID</code></td>
+          <td>1:N (&lt;determines&gt;)</td>
+        </tr>
+        <tr>
+          <td>13</td>
+          <td><strong>Police_Report</strong></td>
+          <td><code>Ins_S_ID</code></td>
+          <td><strong>Institution_service</strong></td>
+          <td><code>Ins_S_ID</code></td>
+          <td>1:N (&lt;records&gt;)</td>
+        </tr>
+        <tr>
+          <td>14</td>
+          <td><strong>Ambulance_Incident</strong></td>
+          <td><code>Ins_S_ID</code></td>
+          <td><strong>Institution_service</strong></td>
+          <td><code>Ins_S_ID</code></td>
+          <td>1:N (&lt;records&gt;)</td>
+        </tr>
+        <tr>
+          <td>15</td>
+          <td><strong>Statistical_Record</strong></td>
+          <td><code>Ins_S_ID</code></td>
+          <td><strong>Institution_service</strong></td>
+          <td><code>Ins_S_ID</code></td>
+          <td>1:N (&lt;has&gt;)</td>
+        </tr>
+        <tr>
+          <td>16</td>
+          <td><strong>Statistical_Record</strong></td>
+          <td><code>Metric_ID</code></td>
+          <td><strong>Performance_Metric</strong></td>
+          <td><code>Metric_ID</code></td>
+          <td>1:N (&lt;measures&gt;)</td>
+        </tr>
+        <tr>
+          <td>17</td>
+          <td><strong>Statistical_Record</strong></td>
+          <td><code>Period_id</code></td>
+          <td><strong>Reporting_Period</strong></td>
+          <td><code>Period_ID</code></td>
+          <td>1:N (&lt;groups&gt;)</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- TAB 4: SQL DDL -->
+  <div id="sqlTab" class="tab-view">
+    <div class="code-container">
+      <button class="copy-btn" onclick="copySql()">Copy SQL</button>
+      <pre id="sqlCode">
+<span class="sql-comment">-- ====================================================================</span>
+<span class="sql-comment">-- GovBalance Database System — SQL DDL Script (Order of Dependencies)</span>
+<span class="sql-comment">-- Course: Database 1 - ACU (18 Tables | 17 Foreign Keys)</span>
+<span class="sql-comment">-- ====================================================================</span>
+
+<span class="sql-comment">-- 1. INDEPENDENT LOOKUP TABLES</span>
+<span class="sql-kw">CREATE TABLE</span> <span class="sql-tbl">Governorate</span> (
+    <span class="sql-col">G_id</span> <span class="sql-type">INT</span> <span class="sql-kw">PRIMARY KEY</span>,
+    <span class="sql-col">G_Name</span> <span class="sql-type">VARCHAR(100)</span> <span class="sql-kw">NOT NULL</span>
+);
+
+<span class="sql-kw">CREATE TABLE</span> <span class="sql-tbl">Institution_Type</span> (
+    <span class="sql-col">Ins_T_ID</span> <span class="sql-type">INT</span> <span class="sql-kw">PRIMARY KEY</span>,
+    <span class="sql-col">Ins_T_Name</span> <span class="sql-type">VARCHAR(100)</span> <span class="sql-kw">NOT NULL</span>
+);
+
+<span class="sql-kw">CREATE TABLE</span> <span class="sql-tbl">Service_Type</span> (
+    <span class="sql-col">Service_Type_ID</span> <span class="sql-type">INT</span> <span class="sql-kw">PRIMARY KEY</span>,
+    <span class="sql-col">Service_Name</span> <span class="sql-type">VARCHAR(100)</span> <span class="sql-kw">NOT NULL</span>,
+    <span class="sql-col">Service_Category</span> <span class="sql-type">VARCHAR(100)</span>,
+    <span class="sql-col">Description</span> <span class="sql-type">TEXT</span>
+);
+
+<span class="sql-kw">CREATE TABLE</span> <span class="sql-tbl">Academic_Year</span> (
+    <span class="sql-col">A_Year_ID</span> <span class="sql-type">INT</span> <span class="sql-kw">PRIMARY KEY</span>,
+    <span class="sql-col">Year_Name</span> <span class="sql-type">VARCHAR(50)</span> <span class="sql-kw">NOT NULL</span>,
+    <span class="sql-col">StartDate</span> <span class="sql-type">DATE</span>,
+    <span class="sql-col">EndDate</span> <span class="sql-type">DATE</span>
+);
+
+<span class="sql-kw">CREATE TABLE</span> <span class="sql-tbl">Surgery_Type</span> (
+    <span class="sql-col">SurgeryTypeID</span> <span class="sql-type">INT</span> <span class="sql-kw">PRIMARY KEY</span>,
+    <span class="sql-col">SurgeryTypeName</span> <span class="sql-type">VARCHAR(100)</span> <span class="sql-kw">NOT NULL</span>
+);
+
+<span class="sql-kw">CREATE TABLE</span> <span class="sql-tbl">Surgery_Outcome</span> (
+    <span class="sql-col">OutcomeID</span> <span class="sql-type">INT</span> <span class="sql-kw">PRIMARY KEY</span>,
+    <span class="sql-col">OutcomeName</span> <span class="sql-type">VARCHAR(100)</span> <span class="sql-kw">NOT NULL</span>,
+    <span class="sql-col">Description</span> <span class="sql-type">TEXT</span>
+);
+
+<span class="sql-kw">CREATE TABLE</span> <span class="sql-tbl">Performance_Metric</span> (
+    <span class="sql-col">Metric_ID</span> <span class="sql-type">INT</span> <span class="sql-kw">PRIMARY KEY</span>,
+    <span class="sql-col">Metric_Name</span> <span class="sql-type">VARCHAR(100)</span> <span class="sql-kw">NOT NULL</span>,
+    <span class="sql-col">Performance</span> <span class="sql-type">VARCHAR(100)</span>,
+    <span class="sql-col">UnitOfMeasure</span> <span class="sql-type">VARCHAR(50)</span>
+);
+
+<span class="sql-kw">CREATE TABLE</span> <span class="sql-tbl">Reporting_Period</span> (
+    <span class="sql-col">Period_ID</span> <span class="sql-type">INT</span> <span class="sql-kw">PRIMARY KEY</span>,
+    <span class="sql-col">Period_Name</span> <span class="sql-type">VARCHAR(100)</span> <span class="sql-kw">NOT NULL</span>,
+    <span class="sql-col">Start_Date</span> <span class="sql-type">DATE</span>,
+    <span class="sql-col">End_Date</span> <span class="sql-type">DATE</span>
+);
+
+<span class="sql-comment">-- 2. LEVEL 1 DEPENDENT ENTITIES</span>
+<span class="sql-kw">CREATE TABLE</span> <span class="sql-tbl">Area</span> (
+    <span class="sql-col">Area_ID</span> <span class="sql-type">INT</span> <span class="sql-kw">PRIMARY KEY</span>,
+    <span class="sql-col">A_Name</span> <span class="sql-type">VARCHAR(100)</span> <span class="sql-kw">NOT NULL</span>,
+    <span class="sql-col">G_id</span> <span class="sql-type">INT</span> <span class="sql-kw">NOT NULL</span>,
+    <span class="sql-kw">CONSTRAINT</span> FK_Area_Governorate <span class="sql-kw">FOREIGN KEY</span> (G_id) <span class="sql-kw">REFERENCES</span> <span class="sql-tbl">Governorate</span>(G_id)
+);
+
+<span class="sql-comment">-- Weak Entity: Composite PK (G_id + Population_Year)</span>
+<span class="sql-kw">CREATE TABLE</span> <span class="sql-tbl">Governorate_Population</span> (
+    <span class="sql-col">G_id</span> <span class="sql-type">INT</span> <span class="sql-kw">NOT NULL</span>,
+    <span class="sql-col">Population_Year</span> <span class="sql-type">INT</span> <span class="sql-kw">NOT NULL</span>,
+    <span class="sql-col">Population_Count</span> <span class="sql-type">INT</span> <span class="sql-kw">NOT NULL</span>,
+    <span class="sql-kw">PRIMARY KEY</span> (G_id, Population_Year),
+    <span class="sql-kw">CONSTRAINT</span> FK_GovPop_Gov <span class="sql-kw">FOREIGN KEY</span> (G_id) <span class="sql-kw">REFERENCES</span> <span class="sql-tbl">Governorate</span>(G_id) <span class="sql-kw">ON DELETE CASCADE</span>
+);
+
+<span class="sql-comment">-- 3. LEVEL 2 DEPENDENT ENTITIES</span>
+<span class="sql-kw">CREATE TABLE</span> <span class="sql-tbl">Institution</span> (
+    <span class="sql-col">Ins_ID</span> <span class="sql-type">INT</span> <span class="sql-kw">PRIMARY KEY</span>,
+    <span class="sql-col">Ins_Name</span> <span class="sql-type">VARCHAR(150)</span> <span class="sql-kw">NOT NULL</span>,
+    <span class="sql-col">Address</span> <span class="sql-type">VARCHAR(255)</span>,
+    <span class="sql-col">Establishment_Date</span> <span class="sql-type">DATE</span>,
+    <span class="sql-col">Area_ID</span> <span class="sql-type">INT</span> <span class="sql-kw">NOT NULL</span>,
+    <span class="sql-col">InstitutionTypeID</span> <span class="sql-type">INT</span> <span class="sql-kw">NOT NULL</span>,
+    <span class="sql-kw">CONSTRAINT</span> FK_Inst_Area <span class="sql-kw">FOREIGN KEY</span> (Area_ID) <span class="sql-kw">REFERENCES</span> <span class="sql-tbl">Area</span>(Area_ID),
+    <span class="sql-kw">CONSTRAINT</span> FK_Inst_Type <span class="sql-kw">FOREIGN KEY</span> (InstitutionTypeID) <span class="sql-kw">REFERENCES</span> <span class="sql-tbl">Institution_Type</span>(Ins_T_ID)
+);
+
+<span class="sql-comment">-- 4. LEVEL 3 DEPENDENT ENTITIES</span>
+<span class="sql-kw">CREATE TABLE</span> <span class="sql-tbl">Student</span> (
+    <span class="sql-col">Student_ID</span> <span class="sql-type">INT</span> <span class="sql-kw">PRIMARY KEY</span>,
+    <span class="sql-col">Student_Code</span> <span class="sql-type">VARCHAR(50)</span> <span class="sql-kw">UNIQUE NOT NULL</span>,
+    <span class="sql-col">Student_Name</span> <span class="sql-type">VARCHAR(150)</span> <span class="sql-kw">NOT NULL</span>,
+    <span class="sql-col">Ins_ID</span> <span class="sql-type">INT</span> <span class="sql-kw">NOT NULL</span>,
+    <span class="sql-kw">CONSTRAINT</span> FK_Student_Inst <span class="sql-kw">FOREIGN KEY</span> (Ins_ID) <span class="sql-kw">REFERENCES</span> <span class="sql-tbl">Institution</span>(Ins_ID)
+);
+
+<span class="sql-comment">-- Associative Entity resolving M:N relationship between Institution & Service_Type</span>
+<span class="sql-kw">CREATE TABLE</span> <span class="sql-tbl">Institution_service</span> (
+    <span class="sql-col">Ins_S_ID</span> <span class="sql-type">INT</span> <span class="sql-kw">PRIMARY KEY</span>,
+    <span class="sql-col">Ins_ID</span> <span class="sql-type">INT</span> <span class="sql-kw">NOT NULL</span>,
+    <span class="sql-col">ServiceTypeID</span> <span class="sql-type">INT</span> <span class="sql-kw">NOT NULL</span>,
+    <span class="sql-kw">CONSTRAINT</span> UQ_InstService <span class="sql-kw">UNIQUE</span> (Ins_ID, ServiceTypeID),
+    <span class="sql-kw">CONSTRAINT</span> FK_InstSrv_Inst <span class="sql-kw">FOREIGN KEY</span> (Ins_ID) <span class="sql-kw">REFERENCES</span> <span class="sql-tbl">Institution</span>(Ins_ID),
+    <span class="sql-kw">CONSTRAINT</span> FK_InstSrv_Srv <span class="sql-kw">FOREIGN KEY</span> (ServiceTypeID) <span class="sql-kw">REFERENCES</span> <span class="sql-tbl">Service_Type</span>(Service_Type_ID)
+);
+
+<span class="sql-comment">-- 5. LEVEL 4 ANALYTIC & TRANSACTION TABLES</span>
+<span class="sql-kw">CREATE TABLE</span> <span class="sql-tbl">Student_Result</span> (
+    <span class="sql-col">S_R_ID</span> <span class="sql-type">INT</span> <span class="sql-kw">PRIMARY KEY</span>,
+    <span class="sql-col">Total_Score</span> <span class="sql-type">DECIMAL(5, 2)</span>,
+    <span class="sql-col">ResultStatus</span> <span class="sql-type">VARCHAR(50)</span>,
+    <span class="sql-col">Student_ID</span> <span class="sql-type">INT</span> <span class="sql-kw">NOT NULL</span>,
+    <span class="sql-col">Academic_Year_ID</span> <span class="sql-type">INT</span> <span class="sql-kw">NOT NULL</span>,
+    <span class="sql-kw">CONSTRAINT</span> FK_Res_Student <span class="sql-kw">FOREIGN KEY</span> (Student_ID) <span class="sql-kw">REFERENCES</span> <span class="sql-tbl">Student</span>(Student_ID),
+    <span class="sql-kw">CONSTRAINT</span> FK_Res_AcadYear <span class="sql-kw">FOREIGN KEY</span> (Academic_Year_ID) <span class="sql-kw">REFERENCES</span> <span class="sql-tbl">Academic_Year</span>(A_Year_ID)
+);
+
+<span class="sql-kw">CREATE TABLE</span> <span class="sql-tbl">Surgery</span> (
+    <span class="sql-col">SurgeryID</span> <span class="sql-type">INT</span> <span class="sql-kw">PRIMARY KEY</span>,
+    <span class="sql-col">SurgeryDate</span> <span class="sql-type">DATE</span> <span class="sql-kw">NOT NULL</span>,
+    <span class="sql-col">Ins_S_ID</span> <span class="sql-type">INT</span> <span class="sql-kw">NOT NULL</span>,
+    <span class="sql-col">SurgeryTypeID</span> <span class="sql-type">INT</span> <span class="sql-kw">NOT NULL</span>,
+    <span class="sql-col">OutcomeID</span> <span class="sql-type">INT</span> <span class="sql-kw">NOT NULL</span>,
+    <span class="sql-kw">CONSTRAINT</span> FK_Surgery_InstSrv <span class="sql-kw">FOREIGN KEY</span> (Ins_S_ID) <span class="sql-kw">REFERENCES</span> <span class="sql-tbl">Institution_service</span>(Ins_S_ID),
+    <span class="sql-kw">CONSTRAINT</span> FK_Surgery_Type <span class="sql-kw">FOREIGN KEY</span> (SurgeryTypeID) <span class="sql-kw">REFERENCES</span> <span class="sql-tbl">Surgery_Type</span>(SurgeryTypeID),
+    <span class="sql-kw">CONSTRAINT</span> FK_Surgery_Outcome <span class="sql-kw">FOREIGN KEY</span> (OutcomeID) <span class="sql-kw">REFERENCES</span> <span class="sql-tbl">Surgery_Outcome</span>(OutcomeID)
+);
+
+<span class="sql-kw">CREATE TABLE</span> <span class="sql-tbl">Police_Report</span> (
+    <span class="sql-col">PoliceReport_ID</span> <span class="sql-type">INT</span> <span class="sql-kw">PRIMARY KEY</span>,
+    <span class="sql-col">ReportDate</span> <span class="sql-type">DATE</span> <span class="sql-kw">NOT NULL</span>,
+    <span class="sql-col">ReportCategory</span> <span class="sql-type">VARCHAR(100)</span>,
+    <span class="sql-col">ReportStatus</span> <span class="sql-type">VARCHAR(50)</span>,
+    <span class="sql-col">Ins_S_ID</span> <span class="sql-type">INT</span> <span class="sql-kw">NOT NULL</span>,
+    <span class="sql-kw">CONSTRAINT</span> FK_Police_InstSrv <span class="sql-kw">FOREIGN KEY</span> (Ins_S_ID) <span class="sql-kw">REFERENCES</span> <span class="sql-tbl">Institution_service</span>(Ins_S_ID)
+);
+
+<span class="sql-kw">CREATE TABLE</span> <span class="sql-tbl">Ambulance_Incident</span> (
+    <span class="sql-col">Incident_ID</span> <span class="sql-type">INT</span> <span class="sql-kw">PRIMARY KEY</span>,
+    <span class="sql-col">IncidentDate</span> <span class="sql-type">DATE</span> <span class="sql-kw">NOT NULL</span>,
+    <span class="sql-col">IncidentType</span> <span class="sql-type">VARCHAR(100)</span>,
+    <span class="sql-col">ResponseTime_Minutes</span> <span class="sql-type">DECIMAL(6, 2)</span>,
+    <span class="sql-col">IncidentStatus</span> <span class="sql-type">VARCHAR(50)</span>,
+    <span class="sql-col">Ins_S_ID</span> <span class="sql-type">INT</span> <span class="sql-kw">NOT NULL</span>,
+    <span class="sql-kw">CONSTRAINT</span> FK_Amb_InstSrv <span class="sql-kw">FOREIGN KEY</span> (Ins_S_ID) <span class="sql-kw">REFERENCES</span> <span class="sql-tbl">Institution_service</span>(Ins_S_ID)
+);
+
+<span class="sql-kw">CREATE TABLE</span> <span class="sql-tbl">Statistical_Record</span> (
+    <span class="sql-col">Record_ID</span> <span class="sql-type">INT</span> <span class="sql-kw">PRIMARY KEY</span>,
+    <span class="sql-col">Metric_Value</span> <span class="sql-type">DECIMAL(12, 2)</span> <span class="sql-kw">NOT NULL</span>,
+    <span class="sql-col">Ins_S_ID</span> <span class="sql-type">INT</span> <span class="sql-kw">NOT NULL</span>,
+    <span class="sql-col">Metric_ID</span> <span class="sql-type">INT</span> <span class="sql-kw">NOT NULL</span>,
+    <span class="sql-col">Period_id</span> <span class="sql-type">INT</span> <span class="sql-kw">NOT NULL</span>,
+    <span class="sql-kw">CONSTRAINT</span> FK_Stat_InstSrv <span class="sql-kw">FOREIGN KEY</span> (Ins_S_ID) <span class="sql-kw">REFERENCES</span> <span class="sql-tbl">Institution_service</span>(Ins_S_ID),
+    <span class="sql-kw">CONSTRAINT</span> FK_Stat_Metric <span class="sql-kw">FOREIGN KEY</span> (Metric_ID) <span class="sql-kw">REFERENCES</span> <span class="sql-tbl">Performance_Metric</span>(Metric_ID),
+    <span class="sql-kw">CONSTRAINT</span> FK_Stat_Period <span class="sql-kw">FOREIGN KEY</span> (Period_id) <span class="sql-kw">REFERENCES</span> <span class="sql-tbl">Reporting_Period</span>(Period_ID)
+);
+      </pre>
+    </div>
+  </div>
+
+  <footer>
+    GovBalance System Database Design &bull; AlAhram Canadian University (ACU) &bull; Department of Software Engineering &bull; Database 1
+  </footer>
+
+  <script>
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-view').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+      document.getElementById(tabId).classList.add('active');
+      event.target.classList.add('active');
+    }
+
+    function filterTables() {
+      const q = document.getElementById('searchInput').value.toLowerCase();
+      document.querySelectorAll('.table-card').forEach(card => {
+        const text = card.innerText.toLowerCase();
+        card.style.display = text.includes(q) ? 'block' : 'none';
+      });
+      document.querySelectorAll('.lab-box').forEach(box => {
+        const text = box.innerText.toLowerCase();
+        box.style.display = text.includes(q) ? 'block' : 'none';
+      });
+    }
+
+    function highlightTable(tableId) {
+      document.querySelectorAll('.table-card').forEach(c => c.classList.remove('highlight'));
+      const target = document.getElementById(tableId);
+      if (target) {
+        target.classList.add('highlight');
+        target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        setTimeout(() => target.classList.remove('highlight'), 3000);
+      }
+    }
+
+    function copySql() {
+      const text = document.getElementById('sqlCode').innerText;
+      navigator.clipboard.writeText(text).then(() => {
+        const btn = document.querySelector('.copy-btn');
+        btn.innerText = 'Copied!';
+        setTimeout(() => btn.innerText = 'Copy SQL', 2000);
+      });
+    }
+  </script>
+</body>
+</html>

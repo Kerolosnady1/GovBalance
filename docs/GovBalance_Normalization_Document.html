@@ -1,0 +1,1131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GovBalance — Database Normalization (Lab 6)</title>
+  <style>
+    :root {
+      --bg: #090D16;
+      --card-bg: #131C2E;
+      --card-border: #1E293B;
+      --text: #F8FAFC;
+      --text-muted: #94A3B8;
+      --pk-color: #F59E0B;
+      --pk-bg: rgba(245, 158, 11, 0.15);
+      --fk-color: #38BDF8;
+      --fk-bg: rgba(56, 189, 248, 0.15);
+      --pass-color: #10B981;
+      --pass-bg: rgba(16, 185, 129, 0.15);
+      --accent-blue: #2563EB;
+      --accent-cyan: #06B6D4;
+      --accent-purple: #8B5CF6;
+      --accent-orange: #F97316;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      padding: 24px;
+    }
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+    header {
+      background: linear-gradient(135deg, #1E293B 0%, #0F172A 100%);
+      border: 1px solid #334155;
+      border-radius: 14px;
+      padding: 24px 32px;
+      margin-bottom: 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5);
+    }
+    .header-title h1 {
+      font-size: 1.85rem;
+      font-weight: 700;
+      color: #FFFFFF;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .header-title p {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      margin-top: 6px;
+    }
+    .header-badges {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+    .badge-primary { background: #1E3A8A; color: #93C5FD; border: 1px solid #3B82F6; }
+    .badge-success { background: #064E3B; color: #6EE7B7; border: 1px solid #10B981; }
+    .badge-warning { background: #78350F; color: #FCD34D; border: 1px solid #F59E0B; }
+    .badge-purple { background: #4C1D95; color: #C4B5FD; border: 1px solid #8B5CF6; }
+
+    /* Tabs */
+    .tabs-nav {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 24px;
+      background: #111827;
+      padding: 6px;
+      border-radius: 12px;
+      border: 1px solid #1F2937;
+      flex-wrap: wrap;
+    }
+    .tab-btn {
+      padding: 10px 20px;
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-weight: 600;
+      font-size: 0.95rem;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .tab-btn.active {
+      background: var(--accent-blue);
+      color: #FFFFFF;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.4);
+    }
+    .tab-content {
+      display: none;
+    }
+    .tab-content.active {
+      display: block;
+    }
+
+    /* Theory Cards */
+    .theory-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 18px;
+      margin-bottom: 24px;
+    }
+    .theory-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 18px;
+      position: relative;
+      overflow: hidden;
+    }
+    .theory-card::before {
+      content: "";
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 4px;
+    }
+    .card-0nf::before { background: #94A3B8; }
+    .card-1nf::before { background: #38BDF8; }
+    .card-2nf::before { background: #F59E0B; }
+    .card-3nf::before { background: #10B981; }
+    .card-4nf::before { background: #A855F7; }
+
+    .theory-card h3 {
+      font-size: 1.15rem;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .theory-card p {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+    .theory-card .rule {
+      background: rgba(0,0,0,0.3);
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-family: monospace;
+      font-size: 0.85rem;
+      color: #E2E8F0;
+      margin-top: 8px;
+    }
+
+    /* Master Matrix Table */
+    .table-container {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      overflow-x: auto;
+      margin-bottom: 24px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+    }
+    table.matrix-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+      text-align: left;
+    }
+    table.matrix-table th {
+      background: #1E293B;
+      color: #F8FAFC;
+      padding: 14px 16px;
+      font-weight: 700;
+      border-bottom: 2px solid #334155;
+      text-transform: uppercase;
+      font-size: 0.8rem;
+      letter-spacing: 0.05em;
+      position: sticky;
+      top: 0;
+    }
+    table.matrix-table td {
+      padding: 14px 16px;
+      border-bottom: 1px solid #1E293B;
+      vertical-align: top;
+      line-height: 1.5;
+    }
+    table.matrix-table tr:hover td {
+      background: rgba(255, 255, 255, 0.02);
+    }
+    .entity-box {
+      background: #0F172A;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      font-size: 0.85rem;
+    }
+    .entity-title {
+      font-weight: 700;
+      color: #38BDF8;
+      margin-bottom: 4px;
+      display: flex;
+      justify-content: space-between;
+    }
+    .tag-pk {
+      background: var(--pk-bg);
+      color: var(--pk-color);
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+    .tag-fk {
+      background: var(--fk-bg);
+      color: var(--fk-color);
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+    .tag-pass {
+      background: var(--pass-bg);
+      color: var(--pass-color);
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-weight: 700;
+      display: inline-block;
+      font-size: 0.85rem;
+    }
+    .bracket-pk {
+      color: #F59E0B;
+      font-weight: bold;
+    }
+
+    /* Verification Cards Grid */
+    .grid-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+      gap: 20px;
+    }
+    .v-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+      transition: transform 0.2s, border-color 0.2s;
+    }
+    .v-card:hover {
+      transform: translateY(-2px);
+      border-color: #38BDF8;
+    }
+    .v-header {
+      padding: 12px 18px;
+      background: #1E293B;
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #334155;
+    }
+    .v-header.health { background: #065F46; }
+    .v-header.edu { background: #5B21B6; }
+    .v-header.emerg { background: #991B1B; }
+    .v-header.geo { background: #0369A1; }
+    .v-header.perf { background: #92400E; }
+
+    .v-body {
+      padding: 16px 18px;
+    }
+    .v-schema {
+      background: #0B0F19;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-family: monospace;
+      font-size: 0.85rem;
+      color: #38BDF8;
+      margin-bottom: 12px;
+      border: 1px solid #1E293B;
+    }
+    .v-row {
+      display: flex;
+      margin-bottom: 8px;
+      font-size: 0.88rem;
+    }
+    .v-label {
+      width: 100px;
+      font-weight: 600;
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+    .v-val {
+      flex: 1;
+      color: #E2E8F0;
+    }
+    .status-pill {
+      font-size: 0.75rem;
+      padding: 2px 8px;
+      border-radius: 12px;
+      background: #064E3B;
+      color: #6EE7B7;
+      font-weight: 600;
+      display: inline-block;
+    }
+
+    .print-btn {
+      background: #1E293B;
+      color: #F8FAFC;
+      border: 1px solid #334155;
+      padding: 8px 16px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: background 0.2s;
+    }
+    .print-btn:hover { background: #334155; }
+
+    @media print {
+      body { background: white; color: black; padding: 0; }
+      header { background: white; color: black; border: 1px solid #ccc; box-shadow: none; }
+      .tabs-nav, .print-btn { display: none; }
+      .tab-content { display: block !important; margin-bottom: 40px; page-break-after: always; }
+      .table-container, .v-card, .theory-card { background: white; color: black; border: 1px solid #ddd; box-shadow: none; }
+      .v-schema { background: #f4f4f4; color: black; }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  
+  <header>
+    <div class="header-title">
+      <h1>
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#38BDF8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <ellipse cx="12" cy="5" rx="9" ry="3"></ellipse>
+          <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path>
+          <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path>
+        </svg>
+        GovBalance — Normalization Documentation
+      </h1>
+      <p>Database 1 | Follows Lab 6 (Eng. Monica ElKess) &bull; ACU Software Engineering &bull; Dr. Ahmed Abd ElNaser</p>
+    </div>
+    <div class="header-badges">
+      <span class="badge badge-primary">Database 1 - LAB 6</span>
+      <span class="badge badge-success">3NF & 4NF Verified</span>
+      <span class="badge badge-purple">18 Tables Normalized</span>
+      <button class="print-btn" onclick="window.print()">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2m-12 0v4h12v-4"></path></svg>
+        Print / PDF
+      </button>
+    </div>
+  </header>
+
+  <!-- Theory cards as defined in Lab 6 -->
+  <div class="theory-grid">
+    <div class="theory-card card-0nf">
+      <h3>0 NF <span class="badge" style="background:#334155; color:#94A3B8;">Raw</span></h3>
+      <p>Table has all attributes with repeating groups & multi-valued entries.</p>
+      <div class="rule">All attributes + define initial PK</div>
+    </div>
+    <div class="theory-card card-1nf">
+      <h3>1st NF <span class="badge" style="background:#0369A1; color:#BAE6FD;">Atomicity</span></h3>
+      <p>Remove repeating groups. Create separate table for related data with PK.</p>
+      <div class="rule">Remove Repeating Groups &bull; Atomic Values</div>
+    </div>
+    <div class="theory-card card-2nf">
+      <h3>2nd NF <span class="badge" style="background:#78350F; color:#FDE68A;">Full F.D.</span></h3>
+      <p>Every non-PK attribute is fully functionally dependent on whole PK.</p>
+      <div class="rule">Remove Partial Dependency &bull; Single PK = Pass</div>
+    </div>
+    <div class="theory-card card-3nf">
+      <h3>3rd NF <span class="badge" style="background:#064E3B; color:#A7F3D0;">No Transitive</span></h3>
+      <p>No transitive dependency. Non-key attributes depend only on the PK.</p>
+      <div class="rule">No Non-Key &rarr; Non-Key Dependencies</div>
+    </div>
+    <div class="theory-card card-4nf">
+      <h3>4 NF <span class="badge" style="background:#4C1D95; color:#DDD6FE;">Independence</span></h3>
+      <p>Remove multi-valued attributes and independent facts into separate tables.</p>
+      <div class="rule">Remove Multi-Valued Attributes (MVD)</div>
+    </div>
+  </div>
+
+  <!-- Navigation Tabs -->
+  <div class="tabs-nav">
+    <button class="tab-btn active" onclick="showTab('tab-matrix')">1. Master Matrix (Lab 6 Slide 5 Format)</button>
+    <button class="tab-btn" onclick="showTab('tab-tracks')">2. Subsystem Forms Decomposition</button>
+    <button class="tab-btn" onclick="showTab('tab-verify')">3. All 18 Tables Verification & FDs</button>
+    <button class="tab-btn" onclick="showTab('tab-arabic')">4. Arabic Detailed Guide (الشرح بالعربي)</button>
+  </div>
+
+  <!-- TAB 1: MASTER MATRIX -->
+  <div id="tab-matrix" class="tab-content active">
+    <div class="table-container">
+      <table class="matrix-table">
+        <thead>
+          <tr>
+            <th style="width: 20%;">0 NF (Unnormalized Form)</th>
+            <th style="width: 20%;">1st NF (Remove Repeating Groups)</th>
+            <th style="width: 20%;">2nd NF (Remove Partial Dep.)</th>
+            <th style="width: 20%;">3rd NF (Remove Transitive Dep.)</th>
+            <th style="width: 20%;">4 NF (Remove Multi-Valued)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <!-- STREAM 1: Demographics & Geography -->
+          <tr>
+            <td>
+              <div class="entity-box">
+                <div class="entity-title">Gov_Demographics_Master</div>
+                <div><span class="tag-pk">PK</span> <u><strong>G_id</strong></u></div>
+                <div>G_Name</div>
+                <div style="color:#94A3B8; margin-top:4px;"><strong>Populations</strong> { Population_Year, Population_Count }</div>
+                <div style="color:#94A3B8;"><strong>Areas</strong> { Area_ID, A_Name }</div>
+              </div>
+            </td>
+            <td>
+              <div class="entity-box">
+                <div class="entity-title">Governorate</div>
+                <div><span class="tag-pk">PK</span> <u><strong>G_id</strong></u></div>
+                <div>G_Name</div>
+                <div style="color:#94A3B8; margin-top:4px;"><strong>Populations</strong> { Population_Year, Population_Count }</div>
+              </div>
+              <div class="entity-box">
+                <div class="entity-title">Area</div>
+                <div><span class="tag-pk">PK</span> <u><strong>Area_ID</strong></u></div>
+                <div>A_Name</div>
+                <div><span class="tag-fk">FK</span> G_id</div>
+              </div>
+            </td>
+            <td>
+              <div style="margin-bottom:12px;">
+                <span class="tag-pass">Pass</span>
+                <div style="font-size:0.75rem; color:var(--text-muted); margin-top:4px;">(Single PK: G_id. Pass)</div>
+              </div>
+              <div>
+                <span class="tag-pass">Pass</span>
+                <div style="font-size:0.75rem; color:var(--text-muted); margin-top:4px;">(Single PK: Area_ID. Pass)</div>
+              </div>
+            </td>
+            <td>
+              <div style="margin-bottom:12px;">
+                <span class="tag-pass">Pass</span>
+                <div style="font-size:0.75rem; color:var(--text-muted); margin-top:4px;">(G_Name depends only on G_id. Pass)</div>
+              </div>
+              <div class="entity-box">
+                <div class="entity-title">Area <span class="status-pill">Final</span></div>
+                <div><span class="tag-pk">PK</span> <u><strong>Area_ID</strong></u></div>
+                <div>A_Name</div>
+                <div><span class="tag-fk">FK</span> G_id</div>
+              </div>
+            </td>
+            <td>
+              <div class="entity-box">
+                <div class="entity-title">Governorate <span class="status-pill">Final</span></div>
+                <div><span class="tag-pk">PK</span> <u><strong>G_id</strong></u></div>
+                <div>G_Name</div>
+              </div>
+              <div class="entity-box" style="border-left: 3px solid #A855F7;">
+                <div class="entity-title">Governorate_Population <span class="status-pill">Final</span></div>
+                <div><span style="color:#F59E0B; font-weight:bold;">&#125; PK:</span> <span class="tag-fk">G_id (FK)</span>, <u><strong>Population_Year</strong></u></div>
+                <div>Population_Count</div>
+              </div>
+              <div>
+                <span class="tag-pass">Pass</span>
+                <div style="font-size:0.75rem; color:var(--text-muted); margin-top:4px;">(Area already in 4NF. Pass)</div>
+              </div>
+            </td>
+          </tr>
+
+          <!-- STREAM 2: Institutions & Public Services Registry -->
+          <tr>
+            <td>
+              <div class="entity-box">
+                <div class="entity-title">Institution_Services_Master</div>
+                <div><span class="tag-pk">PK</span> <u><strong>Ins_ID</strong></u></div>
+                <div>Ins_Name</div>
+                <div>Address</div>
+                <div>Establishment_Date</div>
+                <div>Area_ID, A_Name, G_id</div>
+                <div>Ins_T_ID, Ins_T_Name</div>
+                <div style="color:#94A3B8; margin-top:4px;"><strong>Services</strong> { Service_Type_ID, Service_Name, Service_Category, Description }</div>
+              </div>
+            </td>
+            <td>
+              <div class="entity-box">
+                <div class="entity-title">Institution_Register</div>
+                <div><span class="tag-pk">PK</span> <u><strong>Ins_ID</strong></u></div>
+                <div>Ins_Name</div>
+                <div>Address</div>
+                <div>Establishment_Date</div>
+                <div><span class="tag-fk">FK</span> Area_ID</div>
+                <div>Ins_T_ID, Ins_T_Name</div>
+              </div>
+              <div class="entity-box">
+                <div class="entity-title">Inst_Services_Catalog</div>
+                <div><span style="color:#F59E0B; font-weight:bold;">&#125; PK:</span> <span class="tag-fk">Ins_ID (FK)</span>, <u><strong>Service_Type_ID</strong></u></div>
+                <div>Service_Name</div>
+                <div>Service_Category</div>
+                <div>Description</div>
+              </div>
+            </td>
+            <td>
+              <div style="margin-bottom:12px;">
+                <span class="tag-pass">Pass</span>
+                <div style="font-size:0.75rem; color:var(--text-muted); margin-top:4px;">(Single PK: Ins_ID. Pass)</div>
+              </div>
+              <div class="entity-box">
+                <div class="entity-title">Institution_service</div>
+                <div><span class="tag-pk">PK</span> <u><strong>Ins_S_ID</strong></u></div>
+                <div><span class="tag-fk">FK</span> Ins_ID</div>
+                <div><span class="tag-fk">FK</span> Service_Type_ID</div>
+              </div>
+              <div class="entity-box">
+                <div class="entity-title">Service_Type</div>
+                <div><span class="tag-pk">PK</span> <u><strong>Service_Type_ID</strong></u></div>
+                <div>Service_Name</div>
+                <div>Service_Category</div>
+                <div>Description</div>
+              </div>
+            </td>
+            <td>
+              <div class="entity-box">
+                <div class="entity-title">Institution <span class="status-pill">Final</span></div>
+                <div><span class="tag-pk">PK</span> <u><strong>Ins_ID</strong></u></div>
+                <div>Ins_Name</div>
+                <div>Address</div>
+                <div>Establishment_Date</div>
+                <div><span class="tag-fk">FK</span> Area_ID</div>
+                <div><span class="tag-fk">FK</span> InstitutionTypeID</div>
+              </div>
+              <div class="entity-box">
+                <div class="entity-title">Institution_Type <span class="status-pill">Final</span></div>
+                <div><span class="tag-pk">PK</span> <u><strong>Ins_T_ID</strong></u></div>
+                <div>Ins_T_Name</div>
+              </div>
+              <div style="margin-bottom:6px;">
+                <span class="tag-pass">Pass</span>
+                <div style="font-size:0.75rem; color:var(--text-muted); margin-top:2px;">(Institution_service in 3NF. Pass)</div>
+              </div>
+              <div>
+                <span class="tag-pass">Pass</span>
+                <div style="font-size:0.75rem; color:var(--text-muted); margin-top:2px;">(Service_Type in 3NF. Pass)</div>
+              </div>
+            </td>
+            <td>
+              <span class="tag-pass">Pass</span>
+              <div style="font-size:0.75rem; color:var(--text-muted); margin-top:4px;">(All Institutional tables in 4NF. Pass)</div>
+            </td>
+          </tr>
+
+          <!-- STREAM 3: Healthcare Operations & Clinical Surgeries -->
+          <tr>
+            <td>
+              <div class="entity-box">
+                <div class="entity-title">Hospital_Surgery_Log</div>
+                <div><span class="tag-pk">PK</span> <u><strong>SurgeryID</strong></u></div>
+                <div>SurgeryDate</div>
+                <div>Ins_S_ID</div>
+                <div>SurgeryTypeID, SurgeryTypeName</div>
+                <div>OutcomeID, OutcomeName, Description</div>
+              </div>
+            </td>
+            <td>
+              <div class="entity-box">
+                <div class="entity-title">Surgery_Record</div>
+                <div><span class="tag-pk">PK</span> <u><strong>SurgeryID</strong></u></div>
+                <div>SurgeryDate</div>
+                <div><span class="tag-fk">FK</span> Ins_S_ID</div>
+                <div>SurgeryTypeID, SurgeryTypeName</div>
+                <div>OutcomeID, OutcomeName, Description</div>
+              </div>
+            </td>
+            <td>
+              <span class="tag-pass">Pass</span>
+              <div style="font-size:0.75rem; color:var(--text-muted); margin-top:4px;">(Single PK: SurgeryID. Pass)</div>
+            </td>
+            <td>
+              <div class="entity-box">
+                <div class="entity-title">Surgery <span class="status-pill">Final</span></div>
+                <div><span class="tag-pk">PK</span> <u><strong>SurgeryID</strong></u></div>
+                <div>SurgeryDate</div>
+                <div><span class="tag-fk">FK</span> Ins_S_ID</div>
+                <div><span class="tag-fk">FK</span> SurgeryTypeID</div>
+                <div><span class="tag-fk">FK</span> OutcomeID</div>
+              </div>
+              <div class="entity-box">
+                <div class="entity-title">Surgery_Type <span class="status-pill">Final</span></div>
+                <div><span class="tag-pk">PK</span> <u><strong>SurgeryTypeID</strong></u></div>
+                <div>SurgeryTypeName</div>
+              </div>
+              <div class="entity-box">
+                <div class="entity-title">Surgery_Outcome <span class="status-pill">Final</span></div>
+                <div><span class="tag-pk">PK</span> <u><strong>OutcomeID</strong></u></div>
+                <div>OutcomeName</div>
+                <div>Description</div>
+              </div>
+            </td>
+            <td>
+              <span class="tag-pass">Pass</span>
+              <div style="font-size:0.75rem; color:var(--text-muted); margin-top:4px;">(Surgery records in 4NF. Pass)</div>
+            </td>
+          </tr>
+
+          <!-- STREAM 4: Education Subsystem & Academic Performance -->
+          <tr>
+            <td>
+              <div class="entity-box">
+                <div class="entity-title">School_Student_Results_Log</div>
+                <div><span class="tag-pk">PK</span> <u><strong>Student_ID</strong></u></div>
+                <div>Student_Code</div>
+                <div>Student_Name</div>
+                <div>Ins_ID</div>
+                <div style="color:#94A3B8; margin-top:4px;"><strong>Results</strong> { Academic_Year_ID, Year_Name, StartDate, EndDate, Total_Score, ResultStatus }</div>
+              </div>
+            </td>
+            <td>
+              <div class="entity-box">
+                <div class="entity-title">Student</div>
+                <div><span class="tag-pk">PK</span> <u><strong>Student_ID</strong></u></div>
+                <div>Student_Code</div>
+                <div>Student_Name</div>
+                <div><span class="tag-fk">FK</span> Ins_ID</div>
+              </div>
+              <div class="entity-box">
+                <div class="entity-title">Student_Academic_Register</div>
+                <div><span style="color:#F59E0B; font-weight:bold;">&#125; PK:</span> <span class="tag-fk">Student_ID (FK)</span>, <u><strong>Academic_Year_ID</strong></u></div>
+                <div>Year_Name, StartDate, EndDate</div>
+                <div>Total_Score, ResultStatus</div>
+              </div>
+            </td>
+            <td>
+              <div style="margin-bottom:12px;">
+                <span class="tag-pass">Pass</span>
+                <div style="font-size:0.75rem; color:var(--text-muted); margin-top:4px;">(Single PK: Student_ID. Pass)</div>
+              </div>
+              <div class="entity-box">
+                <div class="entity-title">Academic_Year</div>
+                <div><span class="tag-pk">PK</span> <u><strong>A_Year_ID</strong></u></div>
+                <div>Year_Name</div>
+                <div>StartDate</div>
+                <div>EndDate</div>
+              </div>
+              <div class="entity-box">
+                <div class="entity-title">Student_Result</div>
+                <div><span class="tag-pk">PK</span> <u><strong>S_R_ID</strong></u></div>
+                <div><span class="tag-fk">FK</span> Student_ID</div>
+                <div><span class="tag-fk">FK</span> Academic_Year_ID</div>
+                <div>Total_Score</div>
+                <div>ResultStatus</div>
+              </div>
+            </td>
+            <td>
+              <span class="tag-pass">Pass</span>
+              <div style="font-size:0.75rem; color:var(--text-muted); margin-top:4px;">(Scores depend on Student + Year. Pass)</div>
+            </td>
+            <td>
+              <span class="tag-pass">Pass</span>
+              <div style="font-size:0.75rem; color:var(--text-muted); margin-top:4px;">(Education tables in 4NF. Pass)</div>
+            </td>
+          </tr>
+
+          <!-- STREAM 5: Emergency Dispatch & Public Safety -->
+          <tr>
+            <td>
+              <div class="entity-box">
+                <div class="entity-title">Emergency_Dispatch_Master</div>
+                <div><span class="tag-pk">PK</span> <u><strong>Ins_S_ID</strong></u></div>
+                <div style="color:#94A3B8; margin-top:4px;"><strong>Incidents</strong> { Incident_ID, IncidentDate, IncidentType, ResponseTime_Minutes, IncidentStatus }</div>
+                <div style="color:#94A3B8;"><strong>Reports</strong> { PoliceReport_ID, ReportDate, ReportCategory, ReportStatus }</div>
+              </div>
+            </td>
+            <td>
+              <div class="entity-box">
+                <div class="entity-title">Police_Report</div>
+                <div><span class="tag-pk">PK</span> <u><strong>PoliceReport_ID</strong></u></div>
+                <div>ReportDate</div>
+                <div>ReportCategory</div>
+                <div>ReportStatus</div>
+                <div><span class="tag-fk">FK</span> Ins_S_ID</div>
+              </div>
+              <div class="entity-box">
+                <div class="entity-title">Ambulance_Incident</div>
+                <div><span class="tag-pk">PK</span> <u><strong>Incident_ID</strong></u></div>
+                <div>IncidentDate</div>
+                <div>IncidentType</div>
+                <div>ResponseTime_Minutes</div>
+                <div>IncidentStatus</div>
+                <div><span class="tag-fk">FK</span> Ins_S_ID</div>
+              </div>
+            </td>
+            <td>
+              <span class="tag-pass">Pass</span>
+              <div style="font-size:0.75rem; color:var(--text-muted); margin-top:4px;">(Single PKs on incident logs. Pass)</div>
+            </td>
+            <td>
+              <span class="tag-pass">Pass</span>
+              <div style="font-size:0.75rem; color:var(--text-muted); margin-top:4px;">(No transitive dependencies. Pass)</div>
+            </td>
+            <td>
+              <span class="tag-pass">Pass</span>
+              <div style="font-size:0.75rem; color:var(--text-muted); margin-top:4px;">(Emergency event streams in 4NF. Pass)</div>
+            </td>
+          </tr>
+
+          <!-- STREAM 6: Macro KPIs & Statistical Analytics -->
+          <tr>
+            <td>
+              <div class="entity-box">
+                <div class="entity-title">Macro_KPI_Log_Master</div>
+                <div><span class="tag-pk">PK</span> <u><strong>Ins_S_ID</strong></u></div>
+                <div style="color:#94A3B8; margin-top:4px;"><strong>Facts</strong> { Metric_ID, Metric_Name, Performance, UnitOfMeasure, Period_ID, Period_Name, Start_Date, End_Date, Metric_Value }</div>
+              </div>
+            </td>
+            <td>
+              <div class="entity-box">
+                <div class="entity-title">Performance_Record_Log</div>
+                <div><span style="color:#F59E0B; font-weight:bold;">&#125; PK:</span> <span class="tag-fk">Ins_S_ID (FK)</span>, <u><strong>Metric_ID</strong></u>, <u><strong>Period_ID</strong></u></div>
+                <div>Metric_Name</div>
+                <div>Performance</div>
+                <div>UnitOfMeasure</div>
+                <div>Period_Name</div>
+                <div>Start_Date</div>
+                <div>End_Date</div>
+                <div>Metric_Value</div>
+              </div>
+            </td>
+            <td>
+              <div class="entity-box">
+                <div class="entity-title">Performance_Metric</div>
+                <div><span class="tag-pk">PK</span> <u><strong>Metric_ID</strong></u></div>
+                <div>Metric_Name</div>
+                <div>Performance</div>
+                <div>UnitOfMeasure</div>
+              </div>
+              <div class="entity-box">
+                <div class="entity-title">Reporting_Period</div>
+                <div><span class="tag-pk">PK</span> <u><strong>Period_ID</strong></u></div>
+                <div>Period_Name</div>
+                <div>Start_Date</div>
+                <div>End_Date</div>
+              </div>
+              <div class="entity-box">
+                <div class="entity-title">Statistical_Record</div>
+                <div><span class="tag-pk">PK</span> <u><strong>Record_ID</strong></u></div>
+                <div><span class="tag-fk">FK</span> Ins_S_ID</div>
+                <div><span class="tag-fk">FK</span> Metric_ID</div>
+                <div><span class="tag-fk">FK</span> Period_id</div>
+                <div>Metric_Value</div>
+              </div>
+            </td>
+            <td>
+              <span class="tag-pass">Pass</span>
+              <div style="font-size:0.75rem; color:var(--text-muted); margin-top:4px;">(Metric_Value depends on dimensions triplet. Pass)</div>
+            </td>
+            <td>
+              <span class="tag-pass">Pass</span>
+              <div style="font-size:0.75rem; color:var(--text-muted); margin-top:4px;">(Fact-Dimension schema in 4NF. Pass)</div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- TAB 2: SUBSYSTEM DECOMPOSITION -->
+  <div id="tab-tracks" class="tab-content">
+    <div style="background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 12px; padding: 24px; margin-bottom: 24px;">
+      <h2 style="color: #38BDF8; margin-bottom: 16px;">The 4 Subsystem Decomposition Walkthroughs</h2>
+      
+      <div style="margin-bottom: 24px;">
+        <h3 style="color:#059669; margin-bottom: 8px;">1. Healthcare & Surgical Performance Track</h3>
+        <p style="color: var(--text-muted); margin-bottom: 8px;">
+          Starting from the hospital surgical log (0NF), multiple surgeries were logged as a repeating group under the hospital. In <strong>1NF</strong>, surgeries are placed in a separate table. In <strong>2NF</strong>, partial dependencies on hospital vs service are split into <code>Institution_service</code>. In <strong>3NF</strong>, surgery types and outcome definitions are factored into lookup tables (<code>Surgery_Type</code>, <code>Surgery_Outcome</code>) to prevent transitive update anomalies.
+        </p>
+      </div>
+
+      <div style="margin-bottom: 24px;">
+        <h3 style="color:#7C3AED; margin-bottom: 8px;">2. Education & Academic Performance Track</h3>
+        <p style="color: var(--text-muted); margin-bottom: 8px;">
+          In schools, multiple students take exams over multiple academic years. In <strong>0NF</strong>, student results and calendar dates are nested. In <strong>1NF</strong>, repeating records are separated. In <strong>2NF</strong>, <code>Academic_Year</code> attributes (year name, start/end date) are split from the student result because they depend only on <code>A_Year_ID</code>, not the student. In <strong>3NF</strong>, the student profile (code, name) is separated from year-specific scores.
+        </p>
+      </div>
+
+      <div style="margin-bottom: 24px;">
+        <h3 style="color:#DC2626; margin-bottom: 8px;">3. Emergency & Public Safety Track</h3>
+        <p style="color: var(--text-muted); margin-bottom: 8px;">
+          Police reports and ambulance dispatches are independent operational event streams linked to the station or dispatch unit. Normalizing them into separate entities (<code>Police_Report</code> and <code>Ambulance_Incident</code>) eliminates multi-valued dependency conflicts and allows independent tracking of ambulance response times versus police crime closure rates.
+        </p>
+      </div>
+
+      <div>
+        <h3 style="color:#D97706; margin-bottom: 8px;">4. Demographic & KPI Fact Analytics Track</h3>
+        <p style="color: var(--text-muted); margin-bottom: 8px;">
+          Governorate populations vary over census years. Keeping population counts directly in <code>Governorate</code> violates 4NF (multi-valued temporal fact). By creating <code>Governorate_Population</code> with composite key <code>{G_id, Population_Year}</code>, the schema satisfies 4NF. Similarly, <code>Statistical_Record</code> forms a clean analytic fact table linking service instances to metric definitions and reporting periods.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 3: VERIFICATION OF ALL 18 TABLES -->
+  <div id="tab-verify" class="tab-content">
+    <div class="grid-cards">
+      
+      <!-- 1. Governorate -->
+      <div class="v-card">
+        <div class="v-header geo">
+          <span>Governorate</span>
+          <span class="status-pill">4NF</span>
+        </div>
+        <div class="v-body">
+          <div class="v-schema">Governorate(G_id, G_Name)</div>
+          <div class="v-row"><div class="v-label">PK:</div><div class="v-val">G_id</div></div>
+          <div class="v-row"><div class="v-label">FDs:</div><div class="v-val">G_id &rarr; G_Name</div></div>
+          <div class="v-row"><div class="v-label">2NF Proof:</div><div class="v-val">Single attribute PK. Pass.</div></div>
+          <div class="v-row"><div class="v-label">3NF Proof:</div><div class="v-val">G_Name depends solely on G_id. No transitive dependency.</div></div>
+        </div>
+      </div>
+
+      <!-- 2. Governorate_Population -->
+      <div class="v-card">
+        <div class="v-header geo">
+          <span>Governorate_Population</span>
+          <span class="status-pill">4NF</span>
+        </div>
+        <div class="v-body">
+          <div class="v-schema">Governorate_Population(G_id, Population_Year, Population_Count)</div>
+          <div class="v-row"><div class="v-label">PK:</div><div class="v-val">{G_id, Population_Year}</div></div>
+          <div class="v-row"><div class="v-label">FK:</div><div class="v-val">G_id &rarr; Governorate(G_id)</div></div>
+          <div class="v-row"><div class="v-label">FDs:</div><div class="v-val">{G_id, Population_Year} &rarr; Population_Count</div></div>
+          <div class="v-row"><div class="v-label">2NF Proof:</div><div class="v-val">Count depends on BOTH governorate & year. Full functional dependency.</div></div>
+          <div class="v-row"><div class="v-label">4NF Proof:</div><div class="v-val">Isolates multi-valued census facts.</div></div>
+        </div>
+      </div>
+
+      <!-- 3. Area -->
+      <div class="v-card">
+        <div class="v-header geo">
+          <span>Area</span>
+          <span class="status-pill">4NF</span>
+        </div>
+        <div class="v-body">
+          <div class="v-schema">Area(Area_ID, A_Name, G_id)</div>
+          <div class="v-row"><div class="v-label">PK:</div><div class="v-val">Area_ID</div></div>
+          <div class="v-row"><div class="v-label">FK:</div><div class="v-val">G_id &rarr; Governorate(G_id)</div></div>
+          <div class="v-row"><div class="v-label">FDs:</div><div class="v-val">Area_ID &rarr; A_Name, G_id</div></div>
+          <div class="v-row"><div class="v-label">3NF Proof:</div><div class="v-val">No transitive dependency among non-keys.</div></div>
+        </div>
+      </div>
+
+      <!-- 4. Institution_Type -->
+      <div class="v-card">
+        <div class="v-header">
+          <span>Institution_Type</span>
+          <span class="status-pill">4NF</span>
+        </div>
+        <div class="v-body">
+          <div class="v-schema">Institution_Type(Ins_T_ID, Ins_T_Name)</div>
+          <div class="v-row"><div class="v-label">PK:</div><div class="v-val">Ins_T_ID</div></div>
+          <div class="v-row"><div class="v-label">FDs:</div><div class="v-val">Ins_T_ID &rarr; Ins_T_Name</div></div>
+          <div class="v-row"><div class="v-label">Status:</div><div class="v-val">Lookup table in full 3NF & 4NF.</div></div>
+        </div>
+      </div>
+
+      <!-- 5. Institution -->
+      <div class="v-card">
+        <div class="v-header">
+          <span>Institution</span>
+          <span class="status-pill">4NF</span>
+        </div>
+        <div class="v-body">
+          <div class="v-schema">Institution(Ins_ID, Ins_Name, Address, Establishment_Date, Area_ID, InstitutionTypeID)</div>
+          <div class="v-row"><div class="v-label">PK:</div><div class="v-val">Ins_ID</div></div>
+          <div class="v-row"><div class="v-label">FKs:</div><div class="v-val">Area_ID, InstitutionTypeID</div></div>
+          <div class="v-row"><div class="v-label">3NF Proof:</div><div class="v-val">Eliminated transitive paths (Area &rarr; Gov, Ins_Type). Direct FKs only.</div></div>
+        </div>
+      </div>
+
+      <!-- 6. Service_Type -->
+      <div class="v-card">
+        <div class="v-header">
+          <span>Service_Type</span>
+          <span class="status-pill">4NF</span>
+        </div>
+        <div class="v-body">
+          <div class="v-schema">Service_Type(Service_Type_ID, Service_Name, Service_Category, Description)</div>
+          <div class="v-row"><div class="v-label">PK:</div><div class="v-val">Service_Type_ID</div></div>
+          <div class="v-row"><div class="v-label">FDs:</div><div class="v-val">Service_Type_ID &rarr; Service_Name, Category, Description</div></div>
+          <div class="v-row"><div class="v-label">3NF Proof:</div><div class="v-val">All attributes describe the service catalog directly.</div></div>
+        </div>
+      </div>
+
+      <!-- 7. Institution_service -->
+      <div class="v-card">
+        <div class="v-header">
+          <span>Institution_service</span>
+          <span class="status-pill">4NF</span>
+        </div>
+        <div class="v-body">
+          <div class="v-schema">Institution_service(Ins_S_ID, Ins_ID, ServiceTypeID)</div>
+          <div class="v-row"><div class="v-label">PK:</div><div class="v-val">Ins_S_ID (Candidate: {Ins_ID, ServiceTypeID})</div></div>
+          <div class="v-row"><div class="v-label">FKs:</div><div class="v-val">Ins_ID &rarr; Institution, ServiceTypeID &rarr; Service_Type</div></div>
+          <div class="v-row"><div class="v-label">Status:</div><div class="v-val">Resolves M:N relationship in 3NF.</div></div>
+        </div>
+      </div>
+
+      <!-- 8. Student -->
+      <div class="v-card">
+        <div class="v-header edu">
+          <span>Student</span>
+          <span class="status-pill">4NF</span>
+        </div>
+        <div class="v-body">
+          <div class="v-schema">Student(Student_ID, Student_Code, Student_Name, Ins_ID)</div>
+          <div class="v-row"><div class="v-label">PK:</div><div class="v-val">Student_ID (Candidate: Student_Code)</div></div>
+          <div class="v-row"><div class="v-label">FK:</div><div class="v-val">Ins_ID &rarr; Institution(Ins_ID)</div></div>
+          <div class="v-row"><div class="v-label">3NF Proof:</div><div class="v-val">Non-keys depend on student identifier.</div></div>
+        </div>
+      </div>
+
+      <!-- 9. Academic_Year -->
+      <div class="v-card">
+        <div class="v-header edu">
+          <span>Academic_Year</span>
+          <span class="status-pill">4NF</span>
+        </div>
+        <div class="v-body">
+          <div class="v-schema">Academic_Year(A_Year_ID, Year_Name, StartDate, EndDate)</div>
+          <div class="v-row"><div class="v-label">PK:</div><div class="v-val">A_Year_ID (Candidate: Year_Name)</div></div>
+          <div class="v-row"><div class="v-label">FDs:</div><div class="v-val">A_Year_ID &rarr; Year_Name, StartDate, EndDate</div></div>
+          <div class="v-row"><div class="v-label">Status:</div><div class="v-val">Calendar dimension in full 3NF.</div></div>
+        </div>
+      </div>
+
+      <!-- 10. Student_Result -->
+      <div class="v-card">
+        <div class="v-header edu">
+          <span>Student_Result</span>
+          <span class="status-pill">4NF</span>
+        </div>
+        <div class="v-body">
+          <div class="v-schema">Student_Result(S_R_ID, Total_Score, ResultStatus, Student_ID, Academic_Year_ID)</div>
+          <div class="v-row"><div class="v-label">PK:</div><div class="v-val">S_R_ID (Candidate: {Student_ID, Academic_Year_ID})</div></div>
+          <div class="v-row"><div class="v-label">FKs:</div><div class="v-val">Student_ID &rarr; Student, Academic_Year_ID &rarr; Academic_Year</div></div>
+          <div class="v-row"><div class="v-label">2NF/3NF Proof:</div><div class="v-val">Scores depend fully on specific student in specific academic year.</div></div>
+        </div>
+      </div>
+
+      <!-- 11. Surgery_Type -->
+      <div class="v-card">
+        <div class="v-header health">
+          <span>Surgery_Type</span>
+          <span class="status-pill">4NF</span>
+        </div>
+        <div class="v-body">
+          <div class="v-schema">Surgery_Type(SurgeryTypeID, SurgeryTypeName)</div>
+          <div class="v-row"><div class="v-label">PK:</div><div class="v-val">SurgeryTypeID</div></div>
+          <div class="v-row"><div class="v-label">FDs:</div><div class="v-val">SurgeryTypeID &rarr; SurgeryTypeName</div></div>
+          <div class="v-row"><div class="v-label">Status:</div><div class="v-val">Clinical catalog lookup in 3NF.</div></div>
+        </div>
+      </div>
+
+      <!-- 12. Surgery_Outcome -->
+      <div class="v-card">
+        <div class="v-header health">
+          <span>Surgery_Outcome</span>
+          <span class="status-pill">4NF</span>
+        </div>
+        <div class="v-body">
+          <div class="v-schema">Surgery_Outcome(OutcomeID, OutcomeName, Description)</div>
+          <div class="v-row"><div class="v-label">PK:</div><div class="v-val">OutcomeID</div></div>
+          <div class="v-row"><div class="v-label">FDs:</div><div class="v-val">OutcomeID &rarr; OutcomeName, Description</div></div>
+          <div class="v-row"><div class="v-label">Status:</div><div class="v-val">Lookup in 3NF.</div></div>
+        </div>
+      </div>
+
+      <!-- 13. Surgery -->
+      <div class="v-card">
+        <div class="v-header health">
+          <span>Surgery</span>
+          <span class="status-pill">4NF</span>
+        </div>
+        <div class="v-body">
+          <div class="v-schema">Surgery(SurgeryID, SurgeryDate, Ins_S_ID, SurgeryTypeID, OutcomeID)</div>
+          <div class="v-row"><div class="v-label">PK:</div><div class="v-val">SurgeryID</div></div>
+          <div class="v-row"><div class="v-label">FKs:</div><div class="v-val">Ins_S_ID, SurgeryTypeID, OutcomeID</div></div>
+          <div class="v-row"><div class="v-label">3NF Proof:</div><div class="v-val">Surgery details depend on SurgeryID. Lookups referenced by FK.</div></div>
+        </div>
+      </div>
+
+      <!-- 14. Police_Report -->
+      <div class="v-card">
+        <div class="v-header emerg">
+          <span>Police_Report</span>
+          <span class="status-pill">4NF</span>
+        </div>
+        <div class="v-body">
+          <div class="v-schema">Police_Report(PoliceReport_ID, ReportDate, ReportCategory, ReportStatus, Ins_S_ID)</div>
+          <div class="v-row"><div class="v-label">PK:</div><div class="v-val">PoliceReport_ID</div></div>
+          <div class="v-row"><div class="v-label">FK:</div><div class="v-val">Ins_S_ID &rarr; Institution_service(Ins_S_ID)</div></div>
+          <div class="v-row"><div class="v-label">3NF Proof:</div><div class="v-val">All incident attributes depend directly on PoliceReport_ID.</div></div>
+        </div>
+      </div>
+
+      <!-- 15. Ambulance_Incident -->
+      <div class="v-card">
+        <div class="v-header emerg">
+          <span>Ambulance_Incident</span>
+          <span class="status-pill">4NF</span>
+        </div>
+        <div class="v-body">
+          <div class="v-schema">Ambulance_Incident(Incident_ID, IncidentDate, IncidentType, ResponseTime_Minutes, IncidentStatus, Ins_S_ID)</div>
+          <div class="v-row"><div class="v-label">PK:</div><div class="v-val">Incident_ID</div></div>
+          <div class="v-row"><div class="v-label">FK:</div><div class="v-val">Ins_S_ID &rarr; Institution_service(Ins_S_ID)</div></div>
+          <div class="v-row"><div class="v-label">3NF Proof:</div><div class="v-val">Response time & status depend directly on Incident_ID.</div></div>
+        </div>
+      </div>
+
+      <!-- 16. Performance_Metric -->
+      <div class="v-card">
+        <div class="v-header perf">
+          <span>Performance_Metric</span>
+          <span class="status-pill">4NF</span>
+        </div>
+        <div class="v-body">
+          <div class="v-schema">Performance_Metric(Metric_ID, Metric_Name, Performance, UnitOfMeasure)</div>
+          <div class="v-row"><div class="v-label">PK:</div><div class="v-val">Metric_ID</div></div>
+          <div class="v-row"><div class="v-label">FDs:</div><div class="v-val">Metric_ID &rarr; Metric_Name, Performance, UnitOfMeasure</div></div>
+          <div class="v-row"><div class="v-label">Status:</div><div class="v-val">KPI catalog in 3NF.</div></div>
+        </div>
+      </div>
+
+      <!-- 17. Reporting_Period -->
+      <div class="v-card">
+        <div class="v-header perf">
+          <span>Reporting_Period</span>
+          <span class="status-pill">4NF</span>
+        </div>
+        <div class="v-body">
+          <div class="v-schema">Reporting_Period(Period_ID, Period_Name, Start_Date, End_Date)</div>
+          <div class="v-row"><div class="v-label">PK:</div><div class="v-val">Period_ID</div></div>
+          <div class="v-row"><div class="v-label">FDs:</div><div class="v-val">Period_ID &rarr; Period_Name, Start_Date, End_Date</div></div>
+          <div class="v-row"><div class="v-label">Status:</div><div class="v-val">Temporal dimension in 3NF.</div></div>
+        </div>
+      </div>
+
+      <!-- 18. Statistical_Record -->
+      <div class="v-card">
+        <div class="v-header perf">
+          <span>Statistical_Record</span>
+          <span class="status-pill">4NF</span>
+        </div>
+        <div class="v-body">
+          <div class="v-schema">Statistical_Record(Record_ID, Metric_Value, Ins_S_ID, Metric_ID, Period_id)</div>
+          <div class="v-row"><div class="v-label">PK:</div><div class="v-val">Record_ID (Candidate: {Ins_S_ID, Metric_ID, Period_id})</div></div>
+          <div class="v-row"><div class="v-label">FKs:</div><div class="v-val">Ins_S_ID, Metric_ID, Period_id</div></div>
+          <div class="v-row"><div class="v-label">2NF/3NF Proof:</div><div class="v-val">Metric_Value is fully dependent on the combination of service, KPI, and period.</div></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- TAB 4: ARABIC GUIDE -->
+  <div id="tab-arabic" class="tab-content" dir="rtl" style="text-align: right; line-height: 1.8;">
+    <div style="background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 12px; padding: 28px;">
+      <h2 style="color: #38BDF8; margin-bottom: 16px;">دليل المعايرة الشامل لمشروع GovBalance حسب معمل Lab 6</h2>
+      
+      <p style="font-size: 1.05rem; margin-bottom: 16px;">
+        تم بناء وتطبيق المعايرة لمشروع <strong>GovBalance</strong> بناءً على القواعد والأمثلة المشروحة في معمل مادة قواعد البيانات <strong>Database 1 - LAB 6 (Eng. Monica ElKess)</strong>.
+      </p>
+
+      <h3 style="color: #F59E0B; margin-top: 20px; margin-bottom: 10px;">1. ما هي المعايرة (Normalization)؟</h3>
+      <p>
+        المعايرة هي تقنية لتصميم هيكل قاعدة البيانات تهدف إلى <strong>تقليل تكرار البيانات (Redundancy)</strong> ومنع المشاكل الناتجة عن الاعتماديات الخاطئة (Insertion, Deletion, Update Anomalies)، وذلك عبر تقسيم الجداول الكبيرة إلى جداول أصغر وربطها بعلاقات واضحة ومحددة.
+      </p>
+
+      <h3 style="color: #10B981; margin-top: 20px; margin-bottom: 10px;">2. خطوات المعايرة بالتفصيل:</h3>
+      <ul style="padding-right: 24px; margin-bottom: 16px;">
+        <li>
+          <strong>المستوى الصفري (0NF):</strong> وضع جميع بيانات المنظومة في نموذج واحد ضخم يحتوي على مجموعات متكررة (Repeating Groups) مثل بيانات العمليات الجراحية المتعددة داخل المستشفى، والنتائج الدراسية للطلاب، وسجلات الطوارئ.
+        </li>
+        <li>
+          <strong>المستوى الأول (1NF - Remove Repeating Groups):</strong> فصل المجموعات المتكررة في جداول مستقلة وتحديد مفتاح أساسي مركب (Composite Primary Key) يربطها بالجدول الأصلي، والتأكد من أن جميع القيم ذرية (Atomic Values).
+        </li>
+        <li>
+          <strong>المستوى الثاني (2NF - Remove Partial Dependency):</strong> إزالة أي اعتمادية جزئية، بحيث تكون جميع الحقول غير المفتاحية معتمدة وظيفياً بالكامل على كامل المفتاح الأساسي (وليس على جزء منه فقط).
+          <br>
+          <em style="color:#A7F3D0;">قاعدة هامة: أي جدول له مفتاح أساسي من عمود واحد يمر تلقائياً (Pass) إلى المستوى الثاني!</em>
+        </li>
+        <li>
+          <strong>المستوى الثالث (3NF - Remove Hidden / Transitive Dependency):</strong> إزالة الاعتمادية المتعدية (Transitive Dependency)، أي ألا يعتمد حقل غير مفتاحي على حقل آخر غير مفتاحي. في مشروعنا تم فصل:
+          أنواع المؤسسات (<code>Institution_Type</code>)، وأنواع العمليات (<code>Surgery_Type</code>)، ونتائج العمليات (<code>Surgery_Outcome</code>)، والمناطق (<code>Area</code>)، والمحافظات (<code>Governorate</code>).
+        </li>
+        <li>
+          <strong>المستوى الرابع (4NF - Remove Multi-Valued Attributes):</strong> عزل الحقائق متعددة القيم المستقلة في جداول مستقلة، مثل تعداد سكان المحافظة عبر السنوات المختلفة في جدول <code>Governorate_Population</code>.
+        </li>
+      </ul>
+
+      <h3 style="color: #A855F7; margin-top: 20px; margin-bottom: 10px;">3. النتيجة لمشروع GovBalance:</h3>
+      <p>
+        جميع الجداول الـ <strong>18</strong> الناتجة من الـ ERD والـ Relational Mapping مطابقة تماماً للمستويين <strong>3NF و 4NF</strong>، وخالية تماماً من تكرار البيانات أو تشوهات التعديل والحذف والإضافة.
+      </p>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  function showTab(tabId) {
+    document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+    document.getElementById(tabId).classList.add('active');
+    event.currentTarget.classList.add('active');
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+D:\ACU\DB\GovBalance_C#\src\GovBalance.Application\bin\Debug\net10.0\GovBalance.Application.deps.json
+D:\ACU\DB\GovBalance_C#\src\GovBalance.Application\bin\Debug\net10.0\GovBalance.Application.dll
+D:\ACU\DB\GovBalance_C#\src\GovBalance.Application\bin\Debug\net10.0\GovBalance.Application.pdb
+D:\ACU\DB\GovBalance_C#\src\GovBalance.Application\bin\Debug\net10.0\GovBalance.Domain.dll
+D:\ACU\DB\GovBalance_C#\src\GovBalance.Application\bin\Debug\net10.0\GovBalance.Domain.pdb
+D:\ACU\DB\GovBalance_C#\src\GovBalance.Application\obj\Debug\net10.0\GovBalance.Application.csproj.AssemblyReference.cache
+D:\ACU\DB\GovBalance_C#\src\GovBalance.Application\obj\Debug\net10.0\GovBalance.Application.GeneratedMSBuildEditorConfig.editorconfig
+D:\ACU\DB\GovBalance_C#\src\GovBalance.Application\obj\Debug\net10.0\GovBalance.Application.AssemblyInfoInputs.cache
+D:\ACU\DB\GovBalance_C#\src\GovBalance.Application\obj\Debug\net10.0\GovBalance.Application.AssemblyInfo.cs
+D:\ACU\DB\GovBalance_C#\src\GovBalance.Application\obj\Debug\net10.0\GovBalance.Application.csproj.CoreCompileInputs.cache
+D:\ACU\DB\GovBalance_C#\src\GovBalance.Application\obj\Debug\net10.0\GovBalan.27C33B3B.Up2Date
+D:\ACU\DB\GovBalance_C#\src\GovBalance.Application\obj\Debug\net10.0\GovBalance.Application.dll
+D:\ACU\DB\GovBalance_C#\src\GovBalance.Application\obj\Debug\net10.0\refint\GovBalance.Application.dll
+D:\ACU\DB\GovBalance_C#\src\GovBalance.Application\obj\Debug\net10.0\GovBalance.Application.pdb
+D:\ACU\DB\GovBalance_C#\src\GovBalance.Application\obj\Debug\net10.0\ref\GovBalance.Application.dll
